@@ -123,6 +123,13 @@ def test_unknown_routes_and_wrong_methods(client) -> None:
     assert client.post("/").status_code == 405
 
 
+def test_oversized_request_is_413(client) -> None:
+    response = client.post("/todos", data={"title": "x" * 20_000})
+
+    assert response.status_code == 413
+    assert "Request is too large." in response.text
+
+
 def test_titles_are_html_escaped(client) -> None:
     payload = "<script>alert(1)</script>"
     client.post("/todos", data={"title": payload})

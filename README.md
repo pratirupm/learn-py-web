@@ -4,7 +4,7 @@ A book about Python, tests, and the web. We build a server-rendered todo app one
 failing test at a time: Flask, htpy, Pydantic, SQLAlchemy, PugSQL, SQLite, and
 Pico CSS. No JavaScript, no frontend framework, no custom stylesheet.
 
-The book is 31 chapters in seven parts: Python from zero, a single-user app,
+The book is live at <https://pratirupm.github.io/learn-py-web/>. It is 31 chapters in seven parts: Python from zero, a single-user app,
 then accounts and security. The reference apps are tested, the code quotes are
 verified, and the checkpoints prove each new behavior fails on the previous
 state.

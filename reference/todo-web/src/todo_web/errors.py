@@ -63,6 +63,10 @@ def register(app: Flask) -> None:
     def handle_method_not_allowed(_error: Exception) -> tuple[Response, int]:
         return _response(405, "method not allowed")
 
+    @app.errorhandler(413)
+    def handle_too_large(_error: Exception) -> tuple[Response, int]:
+        return _response(413, "Request is too large.")
+
     @app.errorhandler(500)
     def handle_server_error(_error: Exception) -> tuple[Response, int]:
         log.exception("unhandled server error")
