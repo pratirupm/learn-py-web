@@ -224,6 +224,7 @@ def test_two_users_cannot_see_or_touch_each_others_todos(app, client) -> None:
     assert other.post("/todos/1/toggle", data={"csrf_token": token}).status_code == 404
     assert other.post("/todos/1/delete", data={"csrf_token": token}).status_code == 404
     assert other.get("/todos/1/edit").status_code == 404
+    assert other.get("/todos/1/delete").status_code == 404
 
 
 def test_todo_crud_for_a_signed_in_user(client) -> None:
@@ -241,6 +242,47 @@ def test_todo_crud_for_a_signed_in_user(client) -> None:
     token = get_csrf(client, "/")
     assert client.post("/todos/1/delete", data={"csrf_token": token}).status_code == 303
     assert "renamed" not in client.get("/").text
+
+
+def test_category_round_trip_for_a_signed_in_user(client) -> None:
+    auth_client(client)
+    post_form(
+        client,
+        "/todos",
+        {"title": "categorized", "category": "work"},
+        page="/",
+    )
+    assert "Work" in client.get("/").text
+
+    page = client.get("/todos/1/edit").text
+    assert 'value="work" selected' in page
+
+    post_form(
+        client,
+        "/todos/1",
+        {"title": "reclassified", "category": "learn"},
+        page="/todos/1/edit",
+    )
+    page = client.get("/todos/1/edit").text
+    assert 'value="learn" selected' in page
+    assert 'value="work" selected' not in page
+
+
+def test_delete_confirmation_requires_the_post(client) -> None:
+    auth_client(client)
+    post_form(client, "/todos", {"title": "delete me"}, page="/")
+
+    page = client.get("/todos/1/delete")
+    assert page.status_code == 200
+    assert "delete me" in page.text
+    assert 'action="/todos/1/delete"' in page.text
+    assert "delete me" in client.get("/").text
+
+    token = get_csrf(client, "/")
+    response = client.post("/todos/1/delete", data={"csrf_token": token})
+    assert response.status_code == 303
+    assert "delete me" not in client.get("/").text
+    assert client.get("/todos/1/delete").status_code == 404
 
 
 def test_forgot_password_sends_a_link_but_is_generic(client, mailer) -> None:

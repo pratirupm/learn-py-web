@@ -1,6 +1,6 @@
 ---
 title: HTML from Python
-description: Build pages with htpy components, escape text, and serve Pico CSS.
+description: Build pages with htpy components, escape text, and serve a local Bootstrap theme.
 ---
 
 We could write HTML in strings. Strings do not know which values are trusted,
@@ -32,27 +32,45 @@ $ uv add htpy
 `src/todo_web/components/layout.py` wraps every page:
 
 ```python title="src/todo_web/components/layout.py"
-def page(title: str, content: Node) -> Element:
-    return html(lang="en")[
+def page(title: str, content: Node, *, shell: str = "wide") -> Element:
+    return html(lang="en", data_bs_theme="light")[
         head[
             meta(charset="utf-8"),
             meta(name="viewport", content="width=device-width, initial-scale=1"),
+            meta(name="color-scheme", content="light dark"),
             title_tag[f"{title} · Todo"],
-            link(rel="stylesheet", href="/static/pico.min.css"),
-            link(rel="stylesheet", href="/static/a11y.css"),
+            link(rel="icon", href="/static/favicon.svg", type="image/svg+xml"),
+            link(rel="stylesheet", href="/static/bootstrap.min.css"),
+            link(rel="stylesheet", href="/static/app.css"),
+            script(src="/static/theme-boot.js"),
         ],
         body[
-            a(".skip-link", href="#main")["Skip to content"],
-            header(".container")[nav(aria_label="Primary")[a(href="/")["Todo"]]],
-            main("#main.container", tabindex="-1")[content],
-            footer(".container")[p["A small todo app."]],
+            sprite(),
+            div(class_=SHELLS[shell])[
+                a(class_="visually-hidden-focusable", href="#main")[
+                    "Skip to content"
+                ],
+                header(class_="app-header")[
+                    a(href="/")["Todo"],
+                    nav(aria_label="Account")[theme_toggle()],
+                ],
+                main("#main", tabindex="-1")[content],
+            ],
+            script(src="/static/app.js", defer=True),
         ],
     ]
 ```
 
 htpy adds `<!doctype html>` automatically when the root is `html`. The skip
-link, header, main, and footer are siblings; the main landmark gets `id="main"`
-so the skip link can focus it. Children go inside square brackets.
+link, header, and main are siblings; the main landmark gets `id="main"` so the
+skip link can focus it. Children go inside square brackets. `data_bs_theme`
+becomes `data-bs-theme`; the same rule turns `aria_label` into `aria-label`.
+The hidden sprite defines every icon path once; each task then uses a small
+`<use>` reference, so a long list does not repeat the paths.
+
+The shell selects a wide list, a narrow form, or an auth column. The header
+carries the theme control. The two scripts are local files: one applies the
+saved theme before paint, the other adds the small interactions.
 
 ## The index page
 
@@ -62,32 +80,48 @@ so the skip link can focus it. Children go inside square brackets.
 def index_page(
     todos: list[Todo],
     current_filter: TodoFilter,
-    active_count: int,
+    counts: tuple[int, int, int],
     error: str | None = None,
     draft: str = "",
+    category: str = "",
 ) -> Element:
+    total, active_count, done_count = counts
+
     return page(
         "Todos",
         [
-            h1["Todos"],
-            p[f"{active_count} active"],
-            filter_nav(current_filter),
-            error and p(role="alert")[error] or None,
-            form(action="/todos", method="post")[
-                label(for_="title")["New task"],
-                input(type="text", id="title", name="title", value=draft, required=True),
-                button(type="submit")["Add"],
+            h1(class_="h3 fw-semibold mb-3")["Todos"],
+            p(class_="small text-body-secondary mb-3")[f"{active_count} active"],
+            filter_nav(current_filter, counts),
+            div(class_="alert alert-danger", role="alert")[error] if error else None,
+            form(class_="mb-3", action="/todos", method="post")[
+                input(class_="form-control", type="text", id="title", name="title"),
+                select(class_="form-select", id="new-category", name="category")[
+                    option(value="", selected=not category)["No category"],
+                    option(value="work", selected=category == "work")["Work"],
+                    option(value="personal", selected=category == "personal")[
+                        "Personal"
+                    ],
+                    option(value="errand", selected=category == "errand")["Errand"],
+                    option(value="learn", selected=category == "learn")["Learn"],
+                ],
+                button(class_="btn btn-primary", type="submit")["Add task"],
             ],
-            ul(aria_label="Tasks")[
-                [_task_item(todo) for todo in todos] or li["Nothing here yet."],
-            ],
+            ul(class_="list-unstyled", aria_label="Tasks")[
+                [_task_item(todo) for todo in todos]
+            ] if todos else _empty_state(),
         ],
     )
 ```
 
-The form is plain HTML. There is no JavaScript. A `None` child renders nothing,
-so the error paragraph appears only when there is an error. `for_` becomes the
-`for` attribute because `for` is a Python keyword.
+The form is plain HTML. A `None` child renders nothing, so the error alert
+appears only when there is an error. `for_` becomes the `for` attribute because
+`for` is a Python keyword. `counts` comes from one aggregate SQL row, so the
+three tabs show totals without three extra queries.
+
+JavaScript is optional. The theme button, password reveal, and request-id copy
+are hidden when scripts do not run; the create form and filter links still
+submit normally.
 
 ## Escaping
 
@@ -102,33 +136,35 @@ print(p["<script>alert(1)</script>"])
 The output is `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. The browser shows the
 text instead of running it. The end-to-end test checks this exact behavior.
 
-## Static CSS
+## Static CSS and scripts
 
-Download Pico CSS into the package:
+The app uses Bootstrap 5.3 plus one local theme file. Both are served from the
+package, not a CDN. Download Bootstrap:
 
 ```console
-$ mkdir -p src/todo_web/static
-$ curl -LsSf https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css \
-    -o src/todo_web/static/pico.min.css
+$ mkdir -p src/todo_web/static/fonts
+$ curl -LsSf https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css \
+    -o src/todo_web/static/bootstrap.min.css
 ```
 
-Add one accessibility rule for the skip link:
+The rest is project design, not lesson code: `app.css`, `app.js`,
+`theme-boot.js`, the favicon, and the Inter font. Copy the `static/` folder from
+`reference/todo-web` in the book repository. `app.css` holds the zinc palette,
+light and dark tokens, the 26rem auth column, and the 42rem app column. The two
+scripts are small and local.
 
-```css title="src/todo_web/static/a11y.css"
-.skip-link { position: absolute; left: -9999px; }
-.skip-link:focus {
-    left: 1rem; top: 1rem; z-index: 10; padding: 0.5rem 0.75rem;
-    border-radius: 0.35rem; background: #0f6b62; color: #eef7f4;
-}
-```
+Flask serves every file at `/static/`. Keeping them local means the app needs no
+third-party origin at runtime, and the strict CSP in Part 7 can stay
+`script-src 'self'; style-src 'self'; font-src 'self'`.
 
-Flask serves both files at `/static/`. Pico is the whole design; `a11y.css`
-adds only the hidden-until-focus skip link.
+The theme boot script is in the head so it can set the saved theme before the
+first paint. It is an external file, not an inline script, because the CSP
+blocks inline script.
 
 ## The behavior
 
-`GET /` returns `200` with the empty state, the form, and the CSS link. The
-router test asserts those pieces:
+`GET /` returns `200` with the empty state, the form, and the stylesheet link.
+The router test asserts those pieces:
 
 ```python title="tests/test_router.py"
 def test_index_shows_empty_state_and_form(client) -> None:
@@ -138,12 +174,12 @@ def test_index_shows_empty_state_and_form(client) -> None:
     body = response.text
     assert "Nothing here yet." in body
     assert 'action="/todos"' in body
-    assert "/static/pico.min.css" in body
+    assert "/static/bootstrap.min.css" in body
     assert "<!doctype html>" in body
 ```
 
 Run the suite. The index route calls `index_page` with the rows from the store
-and the active count.
+and one aggregate count row.
 
 ## If something went wrong
 
@@ -156,6 +192,9 @@ need trusted markup, pass `Markup`; do not use it for user data.
 
 **The CSS is missing**: the file is not under `src/todo_web/static/`, or the
 link path is wrong. Flask's static route uses the package folder.
+
+**The theme flashes light then dark**: the theme boot script is missing or
+deferred. It must load in the head before the body renders.
 
 ## Save this step
 

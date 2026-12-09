@@ -44,7 +44,7 @@ The composite index serves both “all of my tasks” and “my active tasks.”
 <!-- verify: auth:src/todo_web/sql/queries/todos.sql -->
 ```sql title="src/todo_web/sql/queries/todos.sql"
 -- :name get_todo :one
-SELECT id, user_id, title, done, created_at
+SELECT id, user_id, title, category, done, created_at
 FROM todos
 WHERE id = :todo_id AND user_id = :user_id;
 ```

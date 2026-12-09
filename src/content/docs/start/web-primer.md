@@ -53,10 +53,11 @@ plain HTML. When a component is printed, it looks like the block above.
 
 ## CSS
 
-Pico CSS is a small classless stylesheet. It styles semantic HTML: `<main>`,
-`<article>`, `<nav>`, `<form>`, `<button>`, `<table>`, and so on. The app uses
-Pico without a custom stylesheet, so the markup stays honest and the design is
-consistent.
+The app uses Bootstrap 5.3 plus one local theme file. Bootstrap supplies the
+grid, buttons, cards, forms, and utility classes; the theme supplies the neutral
+palette, Inter, and the light and dark tokens. Both files are served locally, so
+there is no third-party origin at runtime and the Content Security Policy can
+stay strict.
 
 ## SQL
 
@@ -66,11 +67,12 @@ SQL is how the server asks SQLite for rows.
 CREATE TABLE todos (
     id         INTEGER PRIMARY KEY,
     title      TEXT NOT NULL,
+    category   TEXT NOT NULL DEFAULT '',
     done       INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
 );
 
-SELECT id, title, done, created_at
+SELECT id, title, category, done, created_at
 FROM todos
 WHERE done = 0
 ORDER BY id DESC;

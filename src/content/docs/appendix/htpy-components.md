@@ -83,11 +83,12 @@ Fragments are useful when a component returns several siblings.
 ```python
 from htpy import link
 
-link(rel="stylesheet", href="/static/pico.min.css")
+link(rel="stylesheet", href="/static/bootstrap.min.css")
+link(rel="stylesheet", href="/static/app.css")
 ```
 
-Flask serves the file from `src/todo_web/static/`. The app uses Pico CSS and no
-custom stylesheet.
+Flask serves the files from `src/todo_web/static/`. The app uses Bootstrap 5.3
+plus one local theme stylesheet; both are served from the package, not a CDN.
 
 ## Testing
 
@@ -95,7 +96,7 @@ Render the component and assert on the string:
 
 ```python
 def test_empty_state() -> None:
-    page = index_page([], TodoFilter.all, 0)
+    page = index_page([], TodoFilter.all, (0, 0, 0))
     assert "Nothing here yet." in str(page)
     assert "<!doctype html>" in str(page)
 ```

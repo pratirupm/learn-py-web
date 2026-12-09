@@ -193,12 +193,13 @@ def _todos(done: int | None) -> list[Todo]:
     return [Todo.model_validate(row) for row in get_db().queries.list_todos(done=done)]
 
 
-def _active_count() -> int:
-    return get_db().queries.count_todos(done=0)
+def _counts() -> tuple[int, int, int]:
+    row = get_db().queries.todo_counts()
+    return int(row["total"]), int(row["active"]), int(row["done"])
 ```
 
 These helpers are small on purpose: one place to read the database and one place
-to count the active rows. The filter helper and the form message arrive with the
+to read the tab counts. The filter helper and the form message arrive with the
 forms page, so the health test does not need them yet.
 
 ## The route

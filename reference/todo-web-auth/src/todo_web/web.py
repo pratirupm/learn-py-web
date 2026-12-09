@@ -14,7 +14,7 @@ from .components.auth import (
     signup_page,
 )
 from .components.layout import message_page
-from .components.todos import edit_page, index_page
+from .components.todos import delete_page, edit_page, index_page
 from .errors import BadRequest, NotFound, RateLimited
 from .forms import (
     ForgotForm,
@@ -51,8 +51,9 @@ def _todos(user: User, done: int | None) -> list[Todo]:
     return [Todo.model_validate(row) for row in rows]
 
 
-def _active_count(user: User) -> int:
-    return get_db().queries.count_todos(user_id=user.id, done=0)
+def _counts(user: User) -> tuple[int, int, int]:
+    row = get_db().queries.todo_counts(user_id=user.id)
+    return int(row["total"]), int(row["active"]), int(row["done"])
 
 
 def _filter() -> TodoQuery:
@@ -67,16 +68,18 @@ def _render_index(
     query: TodoQuery,
     error: str | None = None,
     draft: str = "",
+    category: str = "",
 ) -> str:
     return str(
         index_page(
             _todos(user, query.done),
             query.filter,
-            _active_count(user),
+            _counts(user),
             user,
             csrf_token(),
             error=error,
             draft=draft,
+            category=category,
         )
     )
 
@@ -109,6 +112,7 @@ def create() -> ResponseReturnValue:
                 _filter(),
                 error=first_error(exc),
                 draft=request.form.get("title", ""),
+                category=request.form.get("category", ""),
             ),
             422,
         )
@@ -116,6 +120,7 @@ def create() -> ResponseReturnValue:
     get_db().queries.create_todo(
         user_id=user.id,
         title=form.title,
+        category=form.category,
         created_at=get_auth().clock.now(),
     )
     return redirect(url_for("web.index"), code=303)
@@ -130,6 +135,17 @@ def toggle(todo_id: int) -> ResponseReturnValue:
     if affected == 0:
         raise NotFound()
     return redirect(url_for("web.index"), code=303)
+
+
+@bp.get("/todos/<int:todo_id>/delete")
+@login_required
+def confirm_delete(todo_id: int) -> str:
+    user = current_user()
+    assert user is not None
+    row = get_db().queries.get_todo(todo_id=todo_id, user_id=user.id)
+    if row is None:
+        raise NotFound()
+    return str(delete_page(Todo.model_validate(row), user, csrf_token()))
 
 
 @bp.post("/todos/<int:todo_id>/delete")
@@ -174,6 +190,7 @@ def update(todo_id: int) -> ResponseReturnValue:
                     csrf_token(),
                     error=first_error(exc),
                     draft=request.form.get("title", ""),
+                    category=request.form.get("category", ""),
                 )
             ),
             422,
@@ -183,6 +200,7 @@ def update(todo_id: int) -> ResponseReturnValue:
         todo_id=todo_id,
         user_id=user.id,
         title=form.title,
+        category=form.category,
     )
     if affected == 0:
         raise NotFound()

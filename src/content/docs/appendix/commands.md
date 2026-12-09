@@ -56,7 +56,7 @@ function. The comment above the SQL chooses the return kind:
 
 ```sql
 -- :name get_todo :one
-SELECT id, title, done, created_at
+SELECT id, title, category, done, created_at
 FROM todos
 WHERE id = :todo_id;
 ```

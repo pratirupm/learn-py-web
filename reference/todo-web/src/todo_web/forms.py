@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
 from .domain import TodoFilter, clean_title
+
+Category = Literal["", "work", "personal", "errand", "learn"]
 
 
 class TodoForm(BaseModel):
@@ -13,6 +17,7 @@ class TodoForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str
+    category: Category = ""
 
     @field_validator("title")
     @classmethod
@@ -58,4 +63,5 @@ def form_errors(exc: ValidationError) -> dict[str, str]:
 def first_error(exc: ValidationError, field: str = "title") -> str:
     """Return one message for a compact form-level error."""
 
-    return form_errors(exc).get(field, "Invalid value.")
+    messages = form_errors(exc)
+    return messages.get(field) or next(iter(messages.values()), "Invalid value.")

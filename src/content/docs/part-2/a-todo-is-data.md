@@ -48,11 +48,14 @@ class Todo(BaseModel):
 
     id: int
     title: str
+    category: str = ""
     done: bool
     created_at: int
 ```
 
-`extra="ignore"` lets a row carry columns the model does not use. `frozen=True`
+`category` defaults to an empty string, so a row without a category still
+validates. `extra="ignore"` lets a row carry columns the model does not use.
+`frozen=True`
 makes an instance read-only. Pydantic validates `done` as a boolean and accepts
 `0`/`1` from SQLite.
 

@@ -11,6 +11,7 @@ class Todo(BaseModel):
     id: int
     user_id: int
     title: str
+    category: str = ""
     done: bool
     created_at: int
 

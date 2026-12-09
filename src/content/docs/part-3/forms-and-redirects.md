@@ -28,10 +28,14 @@ from repeating the change.
 
 <!-- no-verify: docstring omitted -->
 ```python title="src/todo_web/forms.py"
+from typing import Literal
+
+
 class TodoForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str
+    category: Literal["", "work", "personal", "errand", "learn"] = ""
 
     @field_validator("title")
     @classmethod
@@ -41,7 +45,8 @@ class TodoForm(BaseModel):
 
 `extra="ignore"` lets the form carry the submit button's name or other hidden
 fields. The validator calls the same `clean_title` function from Part 2, so the
-rule has one home.
+rule has one home. The category is optional; the `Literal` keeps the server from
+accepting a value the select never offers.
 
 ## The behavior
 
@@ -85,9 +90,10 @@ def create() -> ResponseReturnValue:
                 index_page(
                     _todos(current_done),
                     current_filter,
-                    _active_count(),
+                    _counts(),
                     error=first_error(exc),
                     draft=request.form.get("title", ""),
+                    category=request.form.get("category", ""),
                 )
             ),
             422,
@@ -95,6 +101,7 @@ def create() -> ResponseReturnValue:
 
     get_db().queries.create_todo(
         title=form.title,
+        category=form.category,
         created_at=int(time.time()),
     )
     return redirect(url_for("web.index"), code=303)

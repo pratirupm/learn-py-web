@@ -84,9 +84,9 @@ def csrf_input(token: str) -> BaseElement:
     return input(type="hidden", name="csrf_token", value=token)
 ```
 
-The pages pass `csrf_token()` into the component. The logout form in the header
-uses the same helper. A form without the field is a bug, and the test suite
-looks for it.
+The pages pass `csrf_token()` into the component. The logout form in the header,
+the delete confirmation form, and the create/update forms all use the same
+helper. A form without the field is a bug, and the test suite looks for it.
 
 ## The cookie
 

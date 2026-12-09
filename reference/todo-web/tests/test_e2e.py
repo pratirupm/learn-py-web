@@ -69,7 +69,7 @@ def test_filters_and_edit_over_a_socket(live: LiveServer) -> None:
         assert "alpha" in client.get("/?filter=done").text
 
         page = client.get("/todos/2/edit").text
-        assert 'value="beta"' in page
+        assert ">beta</textarea>" in page
 
         response = client.post("/todos/2", data={"title": "beta edited"})
         assert response.status_code == 303

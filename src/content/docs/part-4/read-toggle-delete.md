@@ -53,6 +53,14 @@ Flask converts the path segment to an integer and passes it as `todo_id`. The
 route is `POST` only; a `GET` gets `405` before the view runs.
 
 ```python title="src/todo_web/web.py"
+@bp.get("/todos/<int:todo_id>/delete")
+def confirm_delete(todo_id: int) -> str:
+    row = get_db().queries.get_todo(todo_id=todo_id)
+    if row is None:
+        raise NotFound()
+    return str(delete_page(Todo.model_validate(row)))
+
+
 @bp.post("/todos/<int:todo_id>/delete")
 def delete(todo_id: int) -> ResponseReturnValue:
     affected = get_db().queries.delete_todo(todo_id=todo_id)
@@ -61,8 +69,9 @@ def delete(todo_id: int) -> ResponseReturnValue:
     return redirect(url_for("web.index"), code=303)
 ```
 
-Both routes end with a redirect. The browser then reads the list with a fresh
-`GET`, so a refresh does not repeat the change.
+The list’s trash action is a link to the confirmation page. The `GET` only
+renders the form; the `POST` is the only request that deletes. The `POST` ends
+with a redirect, so a refresh does not repeat the change.
 
 ## The behavior
 
@@ -85,19 +94,27 @@ The component wraps a done title in `<del>`. The test checks the rendered text,
 not the database directly, because the page is what a person sees.
 
 ```python title="tests/test_router.py"
-def test_delete_removes_task_and_missing_ids_are_404(client) -> None:
+def test_delete_confirmation_does_not_delete(client) -> None:
     client.post("/todos", data={"title": "delete me"})
+
+    page = client.get("/todos/1/delete")
+    assert page.status_code == 200
+    assert "delete me" in page.text
+    assert 'action="/todos/1/delete"' in page.text
+    assert "delete me" in client.get("/").text
 
     assert client.post("/todos/1/delete").status_code == 303
     assert "delete me" not in client.get("/").text
+    assert client.get("/todos/999/delete").status_code == 404
     assert client.post("/todos/999/delete").status_code == 404
 ```
 
 ## Why `POST` only?
 
 A `GET` request can be made by a link, a page refresh, or a browser prefetch. A
-change should require a form submission, which is a `POST`. That is the first
-step toward CSRF protection in Part 7. The method is part of the contract, not a
+change should require a form submission, which is a `POST`. The confirmation
+page is safe to prefetch; the destructive action is not. That is the first step
+toward CSRF protection in Part 7. The method is part of the contract, not a
 detail.
 
 ## If something went wrong

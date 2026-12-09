@@ -1,8 +1,8 @@
 # todo-web-auth
 
 The authenticated version of the todo app. Flask, htpy, Pydantic, SQLAlchemy,
-PugSQL, SQLite, Argon2id, and Pico CSS. No JavaScript, no template files, no
-custom stylesheet.
+PugSQL, SQLite, Argon2id, Bootstrap 5, and a local theme. No template files and
+no JavaScript required.
 
 ## Run
 
@@ -50,7 +50,8 @@ limits, two-user isolation, security headers, SQL injection, XSS, and 413.
 | GET | `/` | the signed-in user's tasks |
 | POST | `/todos` | create; `303` or `422` |
 | POST | `/todos/{id}/toggle` | flip done; `303` or `404` |
-| POST | `/todos/{id}/delete` | delete; `303` or `404` |
+| GET | `/todos/{id}/delete` | delete confirmation; `404` if missing or foreign |
+| POST | `/todos/{id}/delete` | delete after confirmation; `303` or `404` |
 | GET | `/todos/{id}/edit` | edit form; `404` if missing or foreign |
 | POST | `/todos/{id}` | update; `303`, `422`, or `404` |
 | GET/POST | `/signup` | create an account |

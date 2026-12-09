@@ -4,8 +4,9 @@ description: Routes, files, commands, and the checks that prove the app is done.
 ---
 
 The finished app is a server-rendered todo list with accounts and security. It
-uses Flask, htpy, Pydantic, SQLAlchemy, PugSQL, SQLite, and Pico CSS. It works
-with JavaScript disabled.
+uses Flask, htpy, Pydantic, SQLAlchemy, PugSQL, SQLite, Bootstrap 5, and a local
+theme. It works with JavaScript disabled; the scripts only add a theme switch,
+password reveal, and request-id copy.
 
 <figure class="book-shot">
 <a href="/learn-py-web/images/auth-index.png"><img src="/learn-py-web/images/auth-index.png" alt="The authenticated todo list" loading="lazy"></a>
@@ -44,7 +45,8 @@ The single-user app uses the same commands in `reference/todo-web`.
 | GET | `/` | the signed-in user's tasks |
 | POST | `/todos` | create, `303` or `422` |
 | POST | `/todos/{id}/toggle` | flip done, `303` or `404` |
-| POST | `/todos/{id}/delete` | delete, `303` or `404` |
+| GET | `/todos/{id}/delete` | delete confirmation, `404` if missing or foreign |
+| POST | `/todos/{id}/delete` | delete after confirmation, `303` or `404` |
 | GET | `/todos/{id}/edit` | edit form, `404` if missing or foreign |
 | POST | `/todos/{id}` | update, `303`, `422`, or `404` |
 | GET/POST | `/signup` | create an account |
@@ -73,7 +75,7 @@ src/todo_web/
     web.py            routes
     components/       htpy pages
     sql/              schema and named queries
-    static/           Pico CSS
+    static/           Bootstrap, theme, Inter, and small scripts
 ```
 
 ## What the tests prove
@@ -82,6 +84,8 @@ src/todo_web/
 - A row becomes a frozen `Todo`; a form becomes a validated `TodoForm`.
 - A valid create redirects; an invalid one re-renders with `422`.
 - Toggle, delete, filter, and edit work; missing ids are `404`.
+- An optional category survives create and edit; an unknown value is rejected.
+- The delete link shows a confirmation page; only the `POST` deletes.
 - The single-user app survives a restart and twenty concurrent writes; the
   authenticated suite covers sessions, CSRF, rate limits, and ownership.
 - Signup normalizes email and hashes the password with Argon2id.
@@ -90,13 +94,14 @@ src/todo_web/
 - Logout and reset delete sessions; reset tokens are single-use and expire.
 - Two users cannot see or touch each other's tasks.
 - CSRF missing, forged, or empty is `403`.
-- Security headers, secure-cookie settings, and rate limits are present.
+- Security headers, secure-cookie settings, and rate limits are present; the CSP
+  allows only local scripts, styles, and fonts.
 - A script tag is escaped; a SQL payload is stored as text.
 
 ## The manual pass
 
 Open the app on a desktop and at phone width. Add a long title, use every
-filter, and reload after each change. Disable JavaScript. If the page still
-works, the no-script promise holds.
+filter, change a category, confirm a delete, and reload after each change.
+Disable JavaScript. If the page still works, the no-script promise holds.
 
 Next: [where next](/learn-py-web/appendix/where-next/).

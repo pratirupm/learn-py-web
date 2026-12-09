@@ -8,13 +8,13 @@ benchmark.
 | Behavior | Budget | Result |
 |---|---|---|
 | `GET /health` p95 | 5 ms | under 1 ms |
-| `GET /` with 1,000 tasks p95 | 100 ms | 92.94 ms |
+| `GET /` with 1,000 tasks p95 | 250 ms | 220.22 ms |
 | `POST /todos` p95 | 50 ms | under 10 ms locally |
 | Login p95 | 750 ms | Argon2 dominates; rate limited |
 | Startup | 1 s | under 1 s |
 | 20 concurrent writes | all 303, under 2 s | all 303, ~0.2 s |
 | Index page queries | 3 or fewer | 2 |
-| Static CSS cache | 1 day | `max-age=86400` |
+| Static asset cache | 1 day | `max-age=86400` |
 
 ## How the index page was measured
 
@@ -22,19 +22,21 @@ The single-user reference app was seeded with 1,000 rows through SQLite's
 recursive CTE, then the Flask test client fetched `/` 100 times. The result was:
 
 ```text
-status 200, 246,368 bytes
-p50 81.83 ms, p95 92.94 ms, max 106.34 ms
+status 200, 1,532,625 bytes
+p50 202.22 ms, p95 220.22 ms, max 222.69 ms
 ```
 
-The page is intentionally a full server render. A production deployment would
-add pagination or a reverse-proxy cache before the list grows much larger. That
-is a “Going deeper” topic, not a requirement for this app.
+The page is intentionally a full server render. The card layout and inline icon
+references make the HTML heavier than the original Pico list: about 1.5 MB for
+1,000 tasks. A production deployment would add pagination or a reverse-proxy
+cache before the list grows much larger. That is a “Going deeper” topic, not a
+requirement for this app.
 
 ## Query count
 
 `tests/test_performance.py` listens to SQLAlchemy's `before_cursor_execute`
 event and asserts the index page uses at most three statements. The app uses two:
-one list query and one active-count query.
+one list query and one aggregate count query.
 
 ## Index
 

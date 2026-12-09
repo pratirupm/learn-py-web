@@ -9,7 +9,7 @@ from flask import Blueprint, current_app, redirect, request, url_for
 from flask.typing import ResponseReturnValue
 from pydantic import ValidationError
 
-from .components.todos import edit_page, index_page
+from .components.todos import delete_page, edit_page, index_page
 from .db import Database
 from .domain import TodoFilter
 from .errors import AppError, NotFound
@@ -29,8 +29,9 @@ def _todos(done: int | None) -> list[Todo]:
     return [Todo.model_validate(row) for row in get_db().queries.list_todos(done=done)]
 
 
-def _active_count() -> int:
-    return get_db().queries.count_todos(done=0)
+def _counts() -> tuple[int, int, int]:
+    row = get_db().queries.todo_counts()
+    return int(row["total"]), int(row["active"]), int(row["done"])
 
 
 def _filter() -> tuple[TodoQuery | None, str | None]:
@@ -51,7 +52,7 @@ def index() -> str:
     if query is None:
         raise AppError(400, error or "Bad request.")
 
-    return str(index_page(_todos(query.done), query.filter, _active_count()))
+    return str(index_page(_todos(query.done), query.filter, _counts()))
 
 
 @bp.post("/todos")
@@ -67,15 +68,20 @@ def create() -> ResponseReturnValue:
                 index_page(
                     _todos(current_done),
                     current_filter,
-                    _active_count(),
+                    _counts(),
                     error=first_error(exc),
                     draft=request.form.get("title", ""),
+                    category=request.form.get("category", ""),
                 )
             ),
             422,
         )
 
-    get_db().queries.create_todo(title=form.title, created_at=int(time.time()))
+    get_db().queries.create_todo(
+        title=form.title,
+        category=form.category,
+        created_at=int(time.time()),
+    )
     return redirect(url_for("web.index"), code=303)
 
 
@@ -85,6 +91,14 @@ def toggle(todo_id: int) -> ResponseReturnValue:
     if affected == 0:
         raise NotFound()
     return redirect(url_for("web.index"), code=303)
+
+
+@bp.get("/todos/<int:todo_id>/delete")
+def confirm_delete(todo_id: int) -> str:
+    row = get_db().queries.get_todo(todo_id=todo_id)
+    if row is None:
+        raise NotFound()
+    return str(delete_page(Todo.model_validate(row)))
 
 
 @bp.post("/todos/<int:todo_id>/delete")
@@ -118,12 +132,17 @@ def update(todo_id: int) -> ResponseReturnValue:
                     Todo.model_validate(row),
                     error=first_error(exc),
                     draft=request.form.get("title", ""),
+                    category=request.form.get("category", ""),
                 )
             ),
             422,
         )
 
-    affected = get_db().queries.update_todo(todo_id=todo_id, title=form.title)
+    affected = get_db().queries.update_todo(
+        todo_id=todo_id,
+        title=form.title,
+        category=form.category,
+    )
     if affected == 0:
         raise NotFound()
     return redirect(url_for("web.index"), code=303)

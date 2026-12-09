@@ -43,6 +43,7 @@ Create `src/todo_web/sql/schema.sql`:
 CREATE TABLE IF NOT EXISTS todos (
     id         INTEGER PRIMARY KEY,
     title      TEXT NOT NULL,
+    category   TEXT NOT NULL DEFAULT '',
     done       INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
 );
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS todos (
 
 `INTEGER PRIMARY KEY` is the row id. `NOT NULL` refuses a missing value.
 `DEFAULT 0` means a new row is active unless the insert says otherwise.
+`category` is optional; an empty string means the task has no badge.
 
 ## The queries
 
@@ -58,8 +60,8 @@ Create `src/todo_web/sql/queries/todos.sql`:
 <!-- verify: src/todo_web/sql/queries/todos.sql -->
 ```sql title="src/todo_web/sql/queries/todos.sql"
 -- :name create_todo :insert
-INSERT INTO todos (title, created_at)
-VALUES (:title, :created_at);
+INSERT INTO todos (title, category, created_at)
+VALUES (:title, :category, :created_at);
 ```
 
 The `-- :name` comment names the function and its return kind. `:insert` returns
@@ -70,7 +72,7 @@ Add the list and count queries:
 <!-- verify: src/todo_web/sql/queries/todos.sql -->
 ```sql title="src/todo_web/sql/queries/todos.sql"
 -- :name list_todos :many
-SELECT id, title, done, created_at
+SELECT id, title, category, done, created_at
 FROM todos
 WHERE (:done IS NULL OR done = :done)
 ORDER BY id DESC;
@@ -79,15 +81,19 @@ ORDER BY id DESC;
 `IS NULL` makes one query serve all three filters: pass `None` for all, `0` for
 active, and `1` for done.
 
-The count query uses the same condition:
+The tab counts come from one aggregate row, not three queries:
 
 <!-- verify: src/todo_web/sql/queries/todos.sql -->
 ```sql title="src/todo_web/sql/queries/todos.sql"
--- :name count_todos :scalar
-SELECT COUNT(*)
-FROM todos
-WHERE (:done IS NULL OR done = :done);
+-- :name todo_counts :one
+SELECT COUNT(*) AS total,
+       COALESCE(SUM(done = 0), 0) AS active,
+       COALESCE(SUM(done = 1), 0) AS done
+FROM todos;
 ```
+
+SQLite turns each boolean comparison into `0` or `1`, so `SUM` counts the two
+states in one pass.
 
 ## The database object
 
@@ -131,7 +137,9 @@ from todo_web.db import Database
 def test_create_and_list(tmp_path) -> None:
     database = Database(tmp_path / "todos.db")
     try:
-        todo_id = database.queries.create_todo(title="buy milk", created_at=1)
+        todo_id = database.queries.create_todo(
+            title="buy milk", category="", created_at=1
+        )
         rows = list(database.queries.list_todos(done=None))
 
         assert todo_id == 1

@@ -16,7 +16,7 @@ def database(tmp_path: Path):
 
 
 def test_create_and_list(database: Database) -> None:
-    todo_id = database.queries.create_todo(title="buy milk", created_at=1)
+    todo_id = database.queries.create_todo(title="buy milk", category="", created_at=1)
 
     rows = list(database.queries.list_todos(done=None))
     assert todo_id == 1
@@ -25,7 +25,7 @@ def test_create_and_list(database: Database) -> None:
 
 
 def test_toggle_and_filter(database: Database) -> None:
-    todo_id = database.queries.create_todo(title="buy milk", created_at=1)
+    todo_id = database.queries.create_todo(title="buy milk", category="", created_at=1)
 
     assert database.queries.toggle_todo(todo_id=todo_id) == 1
     assert database.queries.count_todos(done=1) == 1
@@ -36,9 +36,9 @@ def test_toggle_and_filter(database: Database) -> None:
 
 
 def test_update_and_delete(database: Database) -> None:
-    todo_id = database.queries.create_todo(title="old", created_at=1)
+    todo_id = database.queries.create_todo(title="old", category="", created_at=1)
 
-    assert database.queries.update_todo(todo_id=todo_id, title="new") == 1
+    assert database.queries.update_todo(todo_id=todo_id, title="new", category="") == 1
     row = database.queries.get_todo(todo_id=todo_id)
     assert row is not None
     assert Todo.model_validate(row).title == "new"
@@ -51,12 +51,12 @@ def test_missing_rows_are_none_or_zero(database: Database) -> None:
     assert database.queries.get_todo(todo_id=99) is None
     assert database.queries.toggle_todo(todo_id=99) == 0
     assert database.queries.delete_todo(todo_id=99) == 0
-    assert database.queries.update_todo(todo_id=99, title="x") == 0
+    assert database.queries.update_todo(todo_id=99, title="x", category="") == 0
 
 
 def test_titles_are_bound_not_formatted(database: Database) -> None:
     payload = "'; DROP TABLE todos; --"
-    todo_id = database.queries.create_todo(title=payload, created_at=1)
+    todo_id = database.queries.create_todo(title=payload, category="", created_at=1)
 
     row = database.queries.get_todo(todo_id=todo_id)
     assert row is not None

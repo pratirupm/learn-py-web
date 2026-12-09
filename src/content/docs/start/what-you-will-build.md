@@ -13,9 +13,11 @@ Parts 2–5 build the single-user version. Parts 6–7 add accounts, sessions,
 password reset, CSRF, per-user authorization, and security headers, with tests
 for each one.
 
-There is no JavaScript. Every button is a form submission, every successful
-change ends in a redirect, and every page is rendered on the server. That makes
-the browser simple and the server honest: the state lives in one place.
+Every primary action is a form submission or a link, every successful change
+ends in a redirect, and every page is rendered on the server. That makes the
+browser simple and the server honest: the state lives in one place. A small
+progressive script adds a theme switch, password reveal, and request-id copy;
+the app still works with JavaScript disabled.
 
 <figure class="book-shot">
 <a href="/learn-py-web/images/todo-desktop.png"><img src="/learn-py-web/images/todo-desktop.png" alt="The finished todo app on a desktop browser" loading="lazy"></a>
@@ -43,7 +45,8 @@ On a narrow screen the same page reflows without horizontal scrolling.
 | GET | `/` | Your tasks; `?filter=all\|active\|done` narrows the list |
 | POST | `/todos` | Validate and create; redirect on success, `422` on bad input |
 | POST | `/todos/{id}/toggle` | Flip done; redirect, or `404` if the id is missing |
-| POST | `/todos/{id}/delete` | Delete; redirect, or `404` |
+| GET | `/todos/{id}/delete` | Show the delete confirmation, or `404` |
+| POST | `/todos/{id}/delete` | Delete after confirmation; redirect, or `404` |
 | GET | `/todos/{id}/edit` | Show the edit form, or `404` |
 | POST | `/todos/{id}` | Update the title; redirect, `422`, or `404` |
 | GET | `/health` | Answer `ok` so a test can prove the server is alive |
@@ -58,7 +61,7 @@ On a narrow screen the same page reflows without horizontal scrolling.
 | HTML | htpy 26.5.1 — components in Python |
 | Models and forms | Pydantic 2.14 |
 | Database | SQLite through SQLAlchemy 2.0 and PugSQL 0.3 |
-| Styling | Pico CSS v2, classless, plus one skip-link rule |
+| Styling | Bootstrap 5.3, a local zinc theme, and Inter |
 | Passwords | Argon2id |
 | Sessions | opaque tokens stored hashed in SQLite |
 | Security | CSRF, CSP, rate limits, security headers |

@@ -197,8 +197,9 @@ def _finish_response(response: Response) -> Response:
     )
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self'; img-src 'self' data:; "
-        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        "default-src 'self'; script-src 'self'; style-src 'self'; "
+        "font-src 'self'; img-src 'self' data:; form-action 'self'; "
+        "frame-ancestors 'none'; base-uri 'none'"
     )
     if settings.secure_cookies or settings.base_url.startswith("https://"):
         response.headers["Strict-Transport-Security"] = (

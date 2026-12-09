@@ -61,24 +61,23 @@ def index() -> str:
     if query is None:
         raise AppError(400, error or "Bad request.")
 
-    return str(index_page(_todos(query.done), query.filter, _active_count()))
+    return str(index_page(_todos(query.done), query.filter, _counts()))
 ```
 
 The component shows the three links and marks the current one with
 `aria-current`:
 
 ```python title="src/todo_web/components/layout.py"
-return nav[
-    item("All", TodoFilter.all),
-    " · ",
-    item("Active", TodoFilter.active),
-    " · ",
-    item("Done", TodoFilter.done),
+return nav(class_="nav nav-underline gap-3 mb-3", aria_label="Filter tasks")[
+    item("All", TodoFilter.all, all_count),
+    item("Active", TodoFilter.active, active_count),
+    item("Done", TodoFilter.done, done_count),
 ]
 ```
 
-`aria-current="page"` tells a screen reader which view is active. The visual
-difference comes from Pico CSS, not from a custom stylesheet.
+`aria-current="page"` tells a screen reader which view is active. Bootstrap’s
+`nav-underline` gives the current link a visual underline; the counts come from
+the same aggregate row as the list.
 
 ## The edit form
 
@@ -93,17 +92,21 @@ def edit(todo_id: int) -> str:
     return str(edit_page(Todo.model_validate(row)))
 ```
 
-The component puts the title into the input's `value`:
+The component puts the title into a textarea, so a long task wraps while it is
+edited:
 
 ```python title="src/todo_web/components/todos.py"
-input(
-    type="text",
+textarea(
+    class_="form-control",
     id="title",
     name="title",
-    value=draft if draft is not None else todo.title,
-    required=True,
-)
+    rows="4",
+    maxlength="200",
+    aria_required="true",
+)[draft if draft is not None else todo.title]
 ```
+
+The category select sits below it and is preserved the same way.
 
 The update route validates the new title. A bad value re-renders the edit page
 with `422` and the draft; a missing row is `404`.

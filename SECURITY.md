@@ -49,7 +49,8 @@ certification.
   `Retry-After` on 429.
 - Authorization: every todo query includes the session user id; foreign and
   missing rows both return 404.
-- Headers: CSP, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HSTS on HTTPS.
+- Headers: CSP (`script-src 'self'; style-src 'self'; font-src 'self'`),
+  `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HSTS on HTTPS.
 - Error messages are generic; 500s carry a request id and a log line.
 - Dependencies are pinned in `uv.lock`; `uv audit` is part of the checks.
 

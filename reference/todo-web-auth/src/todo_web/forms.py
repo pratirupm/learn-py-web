@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -13,6 +15,8 @@ from pydantic import (
 
 from .domain import TodoFilter, check_password, clean_title
 
+Category = Literal["", "work", "personal", "errand", "learn"]
+
 
 def _normalize_email(value: str) -> str:
     return value.strip().lower()
@@ -22,6 +26,7 @@ class TodoForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str
+    category: Category = ""
 
     @field_validator("title")
     @classmethod
@@ -116,4 +121,5 @@ def form_errors(exc: ValidationError) -> dict[str, str]:
 
 
 def first_error(exc: ValidationError, field: str = "title") -> str:
-    return form_errors(exc).get(field, "Invalid value.")
+    messages = form_errors(exc)
+    return messages.get(field) or next(iter(messages.values()), "Invalid value.")

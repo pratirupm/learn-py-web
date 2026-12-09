@@ -54,7 +54,8 @@ Return early instead of nesting an `else`.
 - Use `class_` and `for_` for Python keywords; other underscores become hyphens.
 - Keep components small and pure. A component receives data; it does not query
   the database.
-- A form is a plain HTML form with `method="post"`. No JavaScript.
+- A form is a plain HTML form with `method="post"`. Primary actions do not
+  depend on JavaScript; enhancement scripts are separate and optional.
 - Every POST form includes `csrf_input(token)`.
 
 ## Flask

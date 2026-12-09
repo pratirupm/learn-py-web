@@ -23,40 +23,56 @@ should not need a horizontal scroll.
 ## The empty state
 
 ```python title="src/todo_web/components/todos.py"
-ul(aria_label="Tasks")[
-    [_task_item(todo) for todo in todos] or li["Nothing here yet."],
-]
+ul(class_="list-unstyled", aria_label="Tasks")[
+    [_task_item(todo) for todo in todos]
+] if todos else _empty_state()
 ```
 
-The `or` is a Python idiom: an empty list is false, so the right side renders.
-The list always has a label, even when it has no items.
+The conditional expression chooses between the list and a card. The card has a
+short message and an “Add a task” link that focuses the composer when JavaScript
+is available; without scripts the link jumps to the `#title` field. The list
+always has a label, even when it has no items.
 
 ## Counts
 
-The index route counts the active tasks:
+The index route reads one aggregate row:
 
 ```python title="src/todo_web/web.py"
-def _active_count() -> int:
-    return get_db().queries.count_todos(done=0)
+def _counts() -> tuple[int, int, int]:
+    row = get_db().queries.todo_counts()
+    return int(row["total"]), int(row["active"]), int(row["done"])
 ```
 
-The page shows `p[f"{active_count} active"]`. The count comes from SQL, not from
-counting the rendered list, so it stays correct when a filter hides rows.
+The page shows the active count and passes the tuple to the filter tabs. The
+totals come from SQL, not from counting the rendered list, so they stay correct
+when a filter hides rows. One row also keeps the index page within its query
+budget.
 
 ## Filters
 
 The filter links mark the current view:
 
 ```python title="src/todo_web/components/layout.py"
-def item(label: str, value: TodoFilter) -> Element:
+def item(label: str, value: TodoFilter, count: int) -> Element:
+    active = current == value
     return a(
+        class_="nav-link active" if active else "nav-link",
         href=f"/?filter={value.value}",
-        aria_current="page" if current == value else None,
-    )[label]
+        aria_current="page" if active else None,
+    )[label, span(class_="small text-body-secondary ms-1")[str(count)]]
 ```
 
-`aria-current="page"` is announced by screen readers. Pico CSS gives the link a
-visual difference from its `aria-current` styling. No custom CSS is required.
+`aria-current="page"` is announced by screen readers. Bootstrap’s
+`nav-underline` styles the active link; the count sits beside the label. The
+links are ordinary `GET` links, so filtering still works without JavaScript.
+
+## Progressive enhancement
+
+`theme-boot.js` adds a `js` class before the page paints. `app.js` uses that
+class to show the theme toggle, the password reveal, and the request-id copy
+button. Without JavaScript, those controls stay hidden rather than failing when
+clicked. The create, edit, delete, filter, login, and signup actions remain
+ordinary forms and links.
 
 ## Labels and focus
 
@@ -73,9 +89,11 @@ can reach every field and button.
 
 ## A phone-width check
 
-Pico is responsive by default, but a long title can still push a layout. Test at
-390 by 844 pixels with JavaScript disabled. The title should wrap, the buttons
-should stay visible, and the page should not scroll sideways.
+Bootstrap’s grid and the local theme are responsive, but a long title can still
+push a layout. Test at 390 by 844 pixels with JavaScript disabled. The title
+should wrap, the icon buttons should stay visible at 44px, and the page should
+not scroll sideways. The composer stacks the category and add button below the
+input on a phone and becomes one row at `576px`.
 
 The release page runs the final click-through with a fresh database. Do not
 repeat the same checklist twice; use this page to change the markup, then run
@@ -90,7 +108,8 @@ same condition as the list.
 **A label does not focus the input**: the `for` value and the input `id` differ.
 
 **The page scrolls sideways**: a long unbroken string or a fixed-width element
-is wider than the viewport. Let the title wrap; do not add a custom width.
+is wider than the viewport. Let the title wrap; check the composer and the task
+card at 390px before changing a width.
 
 ## Save this step
 

@@ -16,6 +16,8 @@ What was actually run for this edition, and what the results were.
 - pytest 9.2.0
 - ruff 0.17.6
 - ty 1.3.0
+- Bootstrap 5.3.8 (vendored)
+- Inter (vendored, OFL)
 - Bun 1.4.4
 - Astro 7.4.14, Starlight 0.43.2
 
@@ -28,8 +30,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-46 passed
-Required test coverage of 90% reached. Total coverage: 93.11%
+48 passed
+Required test coverage of 90% reached. Total coverage: 93.20%
 ```
 
 Authenticated (`reference/todo-web-auth/`):
@@ -39,8 +41,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-68 passed
-Required test coverage of 90% reached. Total coverage: 93.05%
+71 passed
+Required test coverage of 90% reached. Total coverage: 93.55%
 ```
 
 ## Checkpoints
@@ -48,7 +50,7 @@ Required test coverage of 90% reached. Total coverage: 93.05%
 ```console
 $ bun run checkpoints
 28 prior-step probes, 28 checkpoint tests, and the full auth suite.
-auth/a08: ok — full authenticated app: 68 tests
+auth/a08: ok — full authenticated app: 71 tests
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
@@ -60,10 +62,10 @@ probes cover foundation `f01–f10`, single-user `01–09, 11, 12`, and auth
 
 ```console
 $ bun run lint
-50 pages checked: 0 error(s), 32 warning(s).
+50 pages checked: 0 error(s), 31 warning(s).
 
 $ bun run stats --strict
-50 pages, 21,822 prose words, 0 outside 300–2,000.
+50 pages, 22,600 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 28 code block(s) checked: 0 problem(s).
@@ -95,19 +97,22 @@ $ uv run pytest tests/test_performance.py
 2 passed
 ```
 
-The index page with 1,000 tasks measured p50 81.83 ms and p95 92.94 ms in a
-local test-client run. The query-count test asserts two statements; the index
-test asserts `todos_done` is used, and the auth test asserts the owner indexes. See `PERFORMANCE.md`.
+The index page with 1,000 tasks measured p50 202.22 ms and p95 220.22 ms in a
+local test-client run. The page was about 1.53 MB. The query-count test asserts
+two statements; the index test asserts `todos_done` is used, and the auth test
+asserts the owner indexes. See `PERFORMANCE.md`.
 
 ## Visual and accessibility
 
-The book site is built with Starlight. The app uses Pico CSS and plain forms.
+The book site is built with Starlight. The app uses Bootstrap 5, a local theme,
+Inter, and plain forms.
 The manual review covers:
 
 - desktop at 1440×900 and phone at 390×844
 - no page-level horizontal overflow; long code scrolls inside its block
 - labels, focus order, `aria-current`, and `role="alert"` on errors
-- the app works with JavaScript disabled
+- the app works with JavaScript disabled; theme and password controls stay hidden
+- light and dark app themes, including the theme toggle
 - dark and light contrast in the book theme
 
 ## Known residual risks

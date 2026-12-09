@@ -17,7 +17,7 @@ small pieces of code and trying them.
 - No Python experience.
 - No web experience.
 - No database experience.
-- No JavaScript.
+- No JavaScript required; the app works without it.
 - No paid services or cloud accounts.
 
 You need a computer where you can install tools, a terminal, a browser, and a

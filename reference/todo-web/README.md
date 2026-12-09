@@ -1,8 +1,8 @@
 # todo-web
 
 A server-rendered todo app in Python, built one test at a time. Flask, htpy,
-Pydantic, SQLAlchemy, PugSQL, SQLite, and Pico CSS. No JavaScript, no template
-files, no custom stylesheet.
+Pydantic, SQLAlchemy, PugSQL, SQLite, Bootstrap 5, and a local theme. No
+template files and no JavaScript required.
 
 ## Run
 
@@ -11,6 +11,9 @@ $ uv sync
 $ uv run python -m todo_web
 # http://127.0.0.1:3000
 ```
+
+Use a fresh database file if you have an older `todos.db`: the `todos` table
+now has a `category` column.
 
 Environment:
 
@@ -39,7 +42,8 @@ $ uv run pytest --cov --cov-fail-under=90
 | GET | `/` | list; `?filter=all\|active\|done` |
 | POST | `/todos` | create; `303` or `422` |
 | POST | `/todos/{id}/toggle` | flip done; `303` or `404` |
-| POST | `/todos/{id}/delete` | delete; `303` or `404` |
+| GET | `/todos/{id}/delete` | delete confirmation; `404` if missing |
+| POST | `/todos/{id}/delete` | delete after confirmation; `303` or `404` |
 | GET | `/todos/{id}/edit` | edit form; `404` if missing |
 | POST | `/todos/{id}` | update; `303`, `422`, or `404` |
 

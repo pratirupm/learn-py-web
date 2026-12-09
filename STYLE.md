@@ -64,10 +64,14 @@ for an app or security step. Code blocks and terminal transcripts are not prose.
   where it first appears. “As you know”, “recall that”, and “obviously” are
   banned.
 - **No deprecated packages.** Use the versions in the reference lockfiles.
-- **No JavaScript in the app.** The finished todo app works with JavaScript
-  disabled.
-- **Only one custom rule in the app.** Pico CSS, classless, is the stylesheet;
-  `a11y.css` adds only the hidden-until-focus skip link.
+- **No JavaScript framework.** The finished todo app works with JavaScript
+  disabled. A small local script only enhances the theme switch, password
+  reveal, and request-id copy.
+- **One local stylesheet on top of Bootstrap.** Bootstrap 5.3 supplies the
+  components; `app.css` supplies the neutral palette, Inter, spacing, and light
+  and dark tokens. No CSS build step.
+- **No inline script or inline style.** Scripts and styles come from files under
+  `/static/`, so the strict CSP holds.
 - **No template files.** HTML is written with htpy components in Python.
 - **uv only.** Do not teach `pip install`, `python -m venv`, or
   `requirements.txt`.

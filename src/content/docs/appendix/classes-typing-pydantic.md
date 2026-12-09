@@ -44,6 +44,7 @@ class Todo(BaseModel):
 
     id: int
     title: str
+    category: str = ""
     done: bool
     created_at: int
 ```
@@ -61,10 +62,14 @@ extra column without failing. `frozen=True` makes the result read-only.
 ## Forms
 
 ```python
+from typing import Literal
+
+
 class TodoForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str
+    category: Literal["", "work", "personal", "errand", "learn"] = ""
 
     @field_validator("title")
     @classmethod
@@ -110,7 +115,7 @@ app describes the functions it uses with a `Protocol`:
 
 ```python
 class Queries(Protocol):
-    def create_todo(self, title: str, created_at: int) -> int: ...
+    def create_todo(self, title: str, category: str, created_at: int) -> int: ...
     def list_todos(self, done: int | None) -> Iterable[dict[str, Any]]: ...
 ```
 

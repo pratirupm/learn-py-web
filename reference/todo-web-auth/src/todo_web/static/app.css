@@ -1,0 +1,452 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-var.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --app-bg: #fafafa;
+  --app-surface: #ffffff;
+  --app-fg: #09090b;
+  --app-muted: #63636b;
+  --app-muted-icon: #71717a;
+  --app-muted-bg: #f4f4f5;
+  --app-border: #d4d4d8;
+  --app-primary: #18181b;
+  --app-primary-hover: #27272a;
+  --app-primary-fg: #fafafa;
+  --app-ring: #18181b;
+  --app-ring-soft: rgba(24, 24, 27, 0.12);
+  --app-danger: #dc2626;
+  --app-danger-solid: #dc2626;
+  --app-danger-solid-hover: #b91c1c;
+  --app-success: #16a34a;
+  --app-info: #2563eb;
+  --app-warning: #d97706;
+  --app-control-border: #8b8b93;
+
+  --bs-body-bg: var(--app-bg);
+  --bs-body-color: var(--app-fg);
+  --bs-body-color-rgb: 9, 9, 11;
+  --bs-body-font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-border-color: var(--app-border);
+  --bs-secondary-color: var(--app-muted);
+  --bs-secondary-bg: var(--app-muted-bg);
+  --bs-secondary-bg-rgb: 244, 244, 245;
+  --bs-secondary-bg-subtle: #f4f4f5;
+  --bs-secondary-border-subtle: #d4d4d8;
+  --bs-secondary-text-emphasis: #3f3f46;
+  --bs-emphasis-color: var(--app-fg);
+  --bs-emphasis-color-rgb: 9, 9, 11;
+  --bs-form-invalid-color: var(--app-danger);
+  --bs-form-invalid-border-color: var(--app-danger);
+  --bs-danger: var(--app-danger);
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-danger-bg-subtle: #fef2f2;
+  --bs-danger-border-subtle: #fecaca;
+  --bs-danger-text-emphasis: #991b1b;
+  --bs-success: var(--app-success);
+  --bs-success-rgb: 22, 163, 74;
+  --bs-success-bg-subtle: #f0fdf4;
+  --bs-success-border-subtle: #bbf7d0;
+  --bs-success-text-emphasis: #166534;
+  --bs-info: var(--app-info);
+  --bs-info-rgb: 37, 99, 235;
+  --bs-info-bg-subtle: #eff6ff;
+  --bs-info-border-subtle: #bfdbfe;
+  --bs-info-text-emphasis: #1d4ed8;
+  --bs-warning: var(--app-warning);
+  --bs-warning-rgb: 217, 119, 6;
+  --bs-warning-bg-subtle: #fffbeb;
+  --bs-warning-border-subtle: #fde68a;
+  --bs-warning-text-emphasis: #92400e;
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #09090b;
+  --app-surface: #111113;
+  --app-fg: #fafafa;
+  --app-muted: #b4b4bc;
+  --app-muted-icon: #a1a1aa;
+  --app-muted-bg: #18181b;
+  --app-border: #3f3f46;
+  --app-primary: #fafafa;
+  --app-primary-hover: #e4e4e7;
+  --app-primary-fg: #18181b;
+  --app-ring: #d4d4d8;
+  --app-ring-soft: rgba(212, 212, 216, 0.16);
+  --app-danger: #f87171;
+  --app-danger-solid: #b91c1c;
+  --app-danger-solid-hover: #991b1b;
+  --app-success: #4ade80;
+  --app-info: #60a5fa;
+  --app-warning: #fbbf24;
+  --app-control-border: #71717a;
+
+  --bs-body-color-rgb: 250, 250, 250;
+  --bs-secondary-bg-rgb: 24, 24, 27;
+  --bs-secondary-bg-subtle: #18181b;
+  --bs-secondary-border-subtle: #3f3f46;
+  --bs-secondary-text-emphasis: #d4d4d8;
+  --bs-emphasis-color-rgb: 250, 250, 250;
+  --bs-danger-rgb: 248, 113, 113;
+  --bs-danger-bg-subtle: #2a1215;
+  --bs-danger-border-subtle: #7f1d1d;
+  --bs-danger-text-emphasis: #fecaca;
+  --bs-success-rgb: 74, 222, 128;
+  --bs-success-bg-subtle: #0f2417;
+  --bs-success-border-subtle: #166534;
+  --bs-success-text-emphasis: #86efac;
+  --bs-info-rgb: 96, 165, 250;
+  --bs-info-bg-subtle: #0f1b2d;
+  --bs-info-border-subtle: #1e40af;
+  --bs-info-text-emphasis: #bfdbfe;
+  --bs-warning-rgb: 251, 191, 36;
+  --bs-warning-bg-subtle: #2a1f0a;
+  --bs-warning-border-subtle: #92400e;
+  --bs-warning-text-emphasis: #fcd34d;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+}
+
+.app-shell,
+.app-shell-wide {
+  max-width: 42rem;
+}
+
+.app-shell-narrow {
+  max-width: 32rem;
+}
+
+.app-shell-auth {
+  max-width: 26rem;
+}
+
+.auth-panel {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+.panel-narrow {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+.app-header {
+  flex-wrap: wrap;
+}
+
+.app-header a,
+.app-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.app-header nav {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.app-header nav a {
+  padding-inline: 0.35rem;
+}
+
+.app-header nav a.text-body-secondary:hover {
+  color: var(--app-fg) !important;
+}
+
+.header-email {
+  max-width: 10rem;
+}
+
+.avatar {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--app-border);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-muted-bg);
+  color: var(--app-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.app-header .theme-toggle,
+.password-field .password-toggle {
+  display: none;
+}
+
+.js .app-header .theme-toggle,
+.js .password-field .password-toggle {
+  display: inline-flex;
+}
+
+.password-field {
+  position: relative;
+}
+
+.js .password-field .form-control {
+  padding-right: 2.75rem;
+}
+
+.password-field .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  width: 2.375rem;
+  height: 2.375rem;
+  transform: translateY(-50%);
+}
+
+.password-toggle > svg[data-password-icon="hide"],
+.password-toggle[aria-pressed="true"] > svg[data-password-icon="show"] {
+  display: none;
+}
+
+.password-toggle[aria-pressed="true"] > svg[data-password-icon="hide"] {
+  display: block;
+}
+
+.btn-icon > svg[data-theme-icon="sun"] {
+  display: none;
+}
+
+[data-bs-theme="dark"] .btn-icon > svg[data-theme-icon="sun"] {
+  display: block;
+}
+
+[data-bs-theme="dark"] .btn-icon > svg[data-theme-icon="moon"] {
+  display: none;
+}
+
+.terminal-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.task-copy {
+  flex: 1 1 0;
+  min-width: min(6.5rem, 100%);
+}
+
+.add-category {
+  flex: 1 1 12rem;
+}
+
+@media (min-width: 576px) {
+  .add-category {
+    flex: 0 0 9rem;
+    max-width: 9rem;
+  }
+}
+
+.badge {
+  font-weight: 500;
+}
+
+.card {
+  --bs-card-bg: var(--app-surface);
+  --bs-card-border-color: var(--app-border);
+}
+
+.list-group {
+  --bs-list-group-bg: var(--app-surface);
+  --bs-list-group-border-color: var(--app-border);
+}
+
+.card,
+.list-group {
+  box-shadow: none;
+}
+
+.btn {
+  font-weight: 500;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.375rem;
+  padding: 0;
+}
+
+.btn-icon > svg {
+  display: block;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--app-primary);
+  --bs-btn-border-color: var(--app-primary);
+  --bs-btn-hover-bg: var(--app-primary-hover);
+  --bs-btn-hover-border-color: var(--app-primary-hover);
+  --bs-btn-active-bg: var(--app-primary-hover);
+  --bs-btn-active-border-color: var(--app-primary-hover);
+  --bs-btn-color: var(--app-primary-fg);
+  --bs-btn-hover-color: var(--app-primary-fg);
+  --bs-btn-active-color: var(--app-primary-fg);
+  --bs-btn-disabled-bg: var(--app-primary);
+  --bs-btn-disabled-border-color: var(--app-primary);
+  --bs-btn-disabled-color: var(--app-primary-fg);
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--app-danger-solid);
+  --bs-btn-border-color: var(--app-danger-solid);
+  --bs-btn-hover-bg: var(--app-danger-solid-hover);
+  --bs-btn-hover-border-color: var(--app-danger-solid-hover);
+  --bs-btn-active-bg: var(--app-danger-solid-hover);
+  --bs-btn-active-border-color: var(--app-danger-solid-hover);
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--app-fg);
+  --bs-btn-border-color: var(--app-control-border);
+  --bs-btn-hover-color: var(--app-fg);
+  --bs-btn-hover-bg: var(--app-muted-bg);
+  --bs-btn-hover-border-color: var(--app-muted-icon);
+  --bs-btn-active-color: var(--app-fg);
+  --bs-btn-active-bg: var(--app-muted-bg);
+  --bs-btn-active-border-color: var(--app-muted-icon);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--app-danger);
+  --bs-btn-border-color: var(--app-control-border);
+  --bs-btn-hover-color: var(--app-danger);
+  --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-hover-border-color: var(--bs-danger-border-subtle);
+  --bs-btn-active-color: var(--app-danger);
+  --bs-btn-active-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-active-border-color: var(--bs-danger-border-subtle);
+}
+
+.btn-ghost,
+.btn-ghost-danger {
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
+}
+
+.btn-ghost {
+  --bs-btn-color: var(--app-muted-icon);
+  --bs-btn-hover-color: var(--app-fg);
+  --bs-btn-hover-bg: var(--app-muted-bg);
+  --bs-btn-active-color: var(--app-fg);
+  --bs-btn-active-bg: var(--app-muted-bg);
+}
+
+.btn-ghost-danger {
+  --bs-btn-color: var(--app-danger);
+  --bs-btn-hover-color: var(--app-danger);
+  --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-active-color: var(--app-danger);
+  --bs-btn-active-bg: var(--bs-danger-bg-subtle);
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.form-control,
+.form-select,
+textarea.form-control {
+  background-color: var(--app-surface);
+  border-color: var(--app-control-border);
+  color: var(--app-fg);
+}
+
+textarea.form-control {
+  resize: vertical;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--app-surface);
+  border-color: var(--app-ring);
+  box-shadow: 0 0 0 3px var(--app-ring-soft);
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--bs-form-invalid-border-color);
+}
+
+.nav-underline {
+  --bs-nav-link-color: var(--app-muted);
+  --bs-nav-link-hover-color: var(--app-fg);
+  --bs-nav-underline-link-active-color: var(--app-fg);
+  --bs-nav-underline-border-width: 2px;
+}
+
+.nav-underline .nav-link {
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-ring) !important;
+  outline-offset: 2px !important;
+}
+
+main:focus-visible {
+  outline: 2px solid var(--app-ring) !important;
+  outline-offset: 8px !important;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 575.98px), (hover: none), (pointer: coarse) {
+  .btn-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .password-field .password-toggle {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .btn:not(.btn-icon) {
+    min-height: 2.75rem;
+  }
+
+  .form-control,
+  .form-select {
+    min-height: 2.75rem;
+  }
+
+  .nav-underline .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  main:focus-visible {
+    outline: 2px solid CanvasText !important;
+  }
+}

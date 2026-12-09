@@ -33,8 +33,9 @@ response.headers["Referrer-Policy"] = (
 )
 response.headers["X-Frame-Options"] = "DENY"
 response.headers["Content-Security-Policy"] = (
-    "default-src 'self'; style-src 'self'; img-src 'self' data:; "
-    "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "font-src 'self'; img-src 'self' data:; form-action 'self'; "
+    "frame-ancestors 'none'; base-uri 'none'"
 )
 if settings.secure_cookies or settings.base_url.startswith("https://"):
     response.headers["Strict-Transport-Security"] = (
@@ -42,11 +43,13 @@ if settings.secure_cookies or settings.base_url.startswith("https://"):
     )
 ```
 
-The CSS is served from the same origin, so `style-src 'self'` works without an
-inline exception. There is no script on the page, so the default policy has
-nothing to allow. Reset pages use `no-referrer` so the token in their URL is not
-sent to a same-origin static request or proxy log. HSTS appears when the app is
-configured for HTTPS; on a local HTTP server it would be wrong.
+The CSS, font, and both scripts are served from the same origin, so
+`style-src 'self'`, `script-src 'self'`, and `font-src 'self'` work without an
+inline exception. The theme boot script is an external file for exactly this
+reason; inline script would need a nonce or hash. Reset pages use `no-referrer`
+so the token in their URL is not sent to a same-origin static request or proxy
+log. HSTS appears when the app is configured for HTTPS; on a local HTTP server
+it would be wrong.
 
 ## Cookies
 
@@ -132,7 +135,10 @@ limit and expects the small error page.
 ## If something went wrong
 
 **The CSS stops loading after CSP**: the policy and the static URL differ. Keep
-Pico on the same origin and allow `style-src 'self'`.
+Bootstrap and the theme on the same origin and allow `style-src 'self'`.
+
+**The theme toggle or password reveal stops working**: `script-src 'self'` is
+missing, or the script is inline. Serve both scripts as local files.
 
 **A login is `429` during development**: the limiter counts attempts from the
 same address and email. Wait for the window or use a test clock.

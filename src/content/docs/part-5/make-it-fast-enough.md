@@ -49,9 +49,10 @@ def test_index_page_uses_few_queries(app, client) -> None:
     assert len(statements) <= 3, statements
 ```
 
-The index page needs one query for the list and one for the active count. It
-must not run a query per task. The test asserts three or fewer statements, which
-leaves room for a session lookup in the authenticated app.
+The index page needs one query for the list and one aggregate query for the
+three tab counts. It must not run a query per task. The test asserts three or
+fewer statements, which leaves room for a session lookup in the authenticated
+app.
 
 The second test asks SQLite for its plan:
 
@@ -94,7 +95,7 @@ thing through SQLAlchemy, so a schema change cannot silently drop the index.
 | Behavior | Budget |
 |---|---|
 | `GET /health` p95 | 5 ms |
-| `GET /` with 1,000 tasks p95 | 100 ms |
+| `GET /` with 1,000 tasks p95 | 250 ms |
 | `POST /todos` p95 | 50 ms |
 | 20 concurrent writes | all 303, under 2 s |
 | Startup | under 1 s |
@@ -103,15 +104,20 @@ These are local numbers, not a promise about a shared host. Record the machine,
 the command, and the result in the project's performance notes. A number without
 its context is a rumor.
 
+The card layout is heavier than a plain list: 1,000 tasks produce about 1.5 MB of
+HTML and a local p95 around 220 ms. That is why the budget is 250 ms, not 100 ms.
+A production app should paginate before it reaches this size.
+
 ## Cache static files
 
-Pico CSS changes rarely. Let the browser keep it:
+Bootstrap, the local theme, the Inter font, and the two scripts change rarely.
+Let the browser keep them:
 
 ```python title="src/todo_web/__init__.py"
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
 ```
 
-Flask sends `Cache-Control: public, max-age=86400` for static files. Dynamic
+Flask sends `Cache-Control: public, max-age=86400` for every static file. Dynamic
 pages keep `no-store`, because they can contain a person's tasks:
 
 ```python title="src/todo_web/log.py"

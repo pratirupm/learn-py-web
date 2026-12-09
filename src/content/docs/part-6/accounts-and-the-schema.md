@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS todos (
     id         INTEGER PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title      TEXT NOT NULL,
+    category   TEXT NOT NULL DEFAULT '',
     done       INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
 );
@@ -160,7 +161,8 @@ CREATE TABLE IF NOT EXISTS todos (
 
 `REFERENCES users(id)` is a foreign key. SQLite enforces it when
 `PRAGMA foreign_keys=ON` is set. `ON DELETE CASCADE` means deleting an account
-also deletes its tasks, instead of leaving orphan rows.
+also deletes its tasks, instead of leaving orphan rows. `category` is optional
+and defaults to an empty string.
 
 ## The user model
 
@@ -298,7 +300,7 @@ class AuthService:
 
 <figure class="book-shot">
 <a href="/learn-py-web/images/auth-signup.png"><img src="/learn-py-web/images/auth-signup.png" alt="The signup page" loading="lazy"></a>
-<figcaption>The signup page uses the same Pico styles as the rest of the app.</figcaption>
+<figcaption>The signup page uses the same Bootstrap shell and local theme as the rest of the app.</figcaption>
 </figure>
 
 The route renders a component. The component takes the CSRF token, the field

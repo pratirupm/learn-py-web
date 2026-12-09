@@ -7,6 +7,9 @@ description: The words the book uses, in plain language.
 
 **authorization** — deciding what a signed-in user may touch.
 
+**Bootstrap** — the local CSS framework that supplies the app’s layout,
+buttons, cards, and forms.
+
 **cache** — a stored response or file reused to avoid work.
 
 **CSRF** — cross-site request forgery. Another site makes a browser send a
@@ -52,8 +55,6 @@ not see.
 one.
 
 **PHC string** — the text format that records a password hash and its settings.
-
-**Pico CSS** — a small classless stylesheet used by the app.
 
 **PugSQL** — a library that turns named SQL files into Python functions.
 

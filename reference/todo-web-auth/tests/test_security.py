@@ -48,6 +48,17 @@ def test_invalid_filter_is_400(client) -> None:
     assert client.get("/?filter=lol").status_code == 400
 
 
+def test_security_headers_allow_local_scripts_and_fonts(client) -> None:
+    auth_client(client)
+    response = client.get("/")
+
+    policy = response.headers["Content-Security-Policy"]
+    assert "script-src 'self'" in policy
+    assert "font-src 'self'" in policy
+    assert "unsafe-inline" not in policy
+    assert "unsafe-eval" not in policy
+
+
 def test_405_keeps_the_allow_header(client) -> None:
     response = client.get("/todos")
 
