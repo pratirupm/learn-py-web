@@ -24,3 +24,5 @@ class Settings(BaseSettings):
     secure_cookies: bool = False
     port: int = 3000
     app_env: Literal["development", "production"] = "development"
+    log_level: str = "INFO"
+    log_format: Literal["text", "json"] = "text"

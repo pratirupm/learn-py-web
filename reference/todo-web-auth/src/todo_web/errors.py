@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Flask, Response, request
+from flask import Flask, Response, g
 
 from .components.layout import error_page
 
@@ -50,7 +50,7 @@ class RateLimited(AppError):
 
 
 def _response(status: int, message: str) -> Response:
-    request_id = getattr(request, "request_id", None)
+    request_id = getattr(g, "request_id", None)
     return Response(
         str(error_page(status, message, request_id=request_id)),
         status=status,

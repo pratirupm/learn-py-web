@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Flask
 
-from . import errors
+from . import errors, log
 from .config import Settings
 from .db import Database
 from .web import bp
@@ -14,6 +14,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     """Build the app and attach its database."""
 
     current_settings = settings or Settings()
+    log.configure(current_settings)
 
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.config["SETTINGS"] = current_settings
@@ -26,5 +27,6 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     app.register_blueprint(bp)
     errors.register(app)
+    log.install_request_logging(app)
 
     return app

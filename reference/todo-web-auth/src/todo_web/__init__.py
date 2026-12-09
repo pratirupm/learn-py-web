@@ -5,7 +5,7 @@ from __future__ import annotations
 from argon2 import PasswordHasher
 from flask import Flask
 
-from . import errors, security
+from . import errors, log, security
 from .auth import AuthService
 from .clock import Clock, SystemClock
 from .config import Settings
@@ -24,6 +24,7 @@ def create_app(
     """Build the app and attach its services."""
 
     current_settings = settings or Settings()
+    log.configure(current_settings)
     current_clock = clock or SystemClock()
     current_hasher = hasher or PasswordHasher()
 

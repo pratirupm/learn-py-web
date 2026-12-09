@@ -23,6 +23,8 @@ Environment:
 | `SECRET_KEY` | development value | CSRF/session signing |
 | `BASE_URL` | `http://127.0.0.1:3000` | reset links |
 | `SECURE_COOKIES` | `false` | set true on HTTPS |
+| `LOG_LEVEL` | `INFO` | log level |
+| `LOG_FORMAT` | `text` | `text` or `json` |
 | `APP_ENV` | `development` | production suppresses reset-link logging |
 
 In production, `SECRET_KEY` must be at least 32 characters and

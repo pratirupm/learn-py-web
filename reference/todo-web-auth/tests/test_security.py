@@ -65,4 +65,5 @@ def test_unhandled_error_is_generic_and_logged(app, client, caplog) -> None:
     assert "Something went wrong." in response.text
     assert "secret detail" not in response.text
     assert response.headers["X-Request-ID"]
+    assert response.headers["X-Request-ID"] in response.text
     assert "unhandled server error" in caplog.text

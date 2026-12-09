@@ -28,8 +28,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-38 passed
-Required test coverage of 90% reached. Total coverage: 93.42%
+42 passed
+Required test coverage of 90% reached. Total coverage: 93.77%
 ```
 
 Authenticated (`reference/todo-web-auth/`):
@@ -39,8 +39,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-54 passed
-Required test coverage of 90% reached. Total coverage: 93.23%
+60 passed
+Required test coverage of 90% reached. Total coverage: 93.38%
 ```
 
 ## Checkpoints
@@ -48,7 +48,7 @@ Required test coverage of 90% reached. Total coverage: 93.23%
 ```console
 $ bun run checkpoints
 28 prior-step probes, 28 checkpoint tests, and the full auth suite.
-auth/a08: ok — full authenticated app: 54 tests
+auth/a08: ok — full authenticated app: 60 tests
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
@@ -63,7 +63,7 @@ $ bun run lint
 50 pages checked: 0 error(s), 21 warning(s).
 
 $ bun run stats --strict
-50 pages, 20,330 prose words, 0 outside 300–2,000.
+50 pages, 20,341 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 27 code block(s) checked: 0 problem(s).

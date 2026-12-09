@@ -43,8 +43,8 @@ named manual review whose failure would be obvious:
 
 ```console
 $ uv run pytest --cov --cov-fail-under=90
-54 passed
-Required test coverage of 90% reached. Total coverage: 93.00%
+60 passed
+Required test coverage of 90% reached. Total coverage: 93.38%
 ```
 
 The exact counts grow as you add cases. The point is that security tests live

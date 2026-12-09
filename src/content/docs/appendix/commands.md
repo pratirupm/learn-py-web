@@ -85,5 +85,7 @@ inspecting a database and taking a backup.
 | `BASE_URL` | the public URL used in reset links |
 | `SECURE_COOKIES` | `true` on HTTPS |
 | `APP_ENV` | `development` or `production` |
+| `LOG_LEVEL` | `INFO`, `WARNING`, or `ERROR` |
+| `LOG_FORMAT` | `text` or `json` |
 
 Next: [Python syntax](/learn-py-web/appendix/python-syntax/).

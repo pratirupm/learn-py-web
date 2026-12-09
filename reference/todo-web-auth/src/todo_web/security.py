@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import math
+import time
 import uuid
 from collections import defaultdict, deque
 from collections.abc import Callable
@@ -23,6 +25,8 @@ from .db import Database
 from .errors import Forbidden
 from .mailer import Mailer
 from .models import User
+
+log = logging.getLogger("todo_web")
 
 
 class RateLimiter:
@@ -215,6 +219,26 @@ def _finish_response(response: Response) -> Response:
     ):
         clear_session_cookie(response)
 
+    if not request.path.startswith("/static/"):
+        log.info(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.path,
+                "status": response.status_code,
+                "duration_ms": round(
+                    (
+                        time.perf_counter()
+                        - getattr(g, "request_started", time.perf_counter())
+                    )
+                    * 1000,
+                    1,
+                ),
+                "user_id": getattr(getattr(g, "user", None), "id", None),
+            },
+        )
+
     return response
 
 
@@ -222,6 +246,7 @@ def register(app: Flask) -> None:
     @app.before_request
     def before_request() -> None:
         g.request_id = uuid.uuid4().hex[:12]
+        g.request_started = time.perf_counter()
         _load_user_and_csrf()
 
     @app.after_request

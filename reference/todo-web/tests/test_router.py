@@ -6,6 +6,7 @@ def test_health_returns_ok(client) -> None:
 
     assert response.status_code == 200
     assert response.text == "ok"
+    assert response.headers["X-Request-ID"]
 
 
 def test_index_shows_empty_state_and_form(client) -> None:

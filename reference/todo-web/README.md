@@ -21,6 +21,8 @@ Environment:
 | `SECRET_KEY` | development value | signing key |
 | `BASE_URL` | `http://127.0.0.1:3000` | public URL |
 | `SECURE_COOKIES` | `false` | set true on HTTPS |
+| `LOG_LEVEL` | `INFO` | log level |
+| `LOG_FORMAT` | `text` | `text` or `json` |
 
 ## Test
 

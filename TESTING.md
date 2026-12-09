@@ -22,8 +22,8 @@ $ uv run pytest -k title
 $ uv run pytest tests/test_router.py -x
 ```
 
-The single-user app has 38 tests and 93% branch coverage. The authenticated app
-has 54 tests and 93% branch coverage. The exact counts are recorded in
+The single-user app has 42 tests and 93% branch coverage. The authenticated app
+has 60 tests and 93% branch coverage. The exact counts are recorded in
 `VERIFICATION.md`.
 
 ## Fixtures
