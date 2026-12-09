@@ -12,6 +12,9 @@ owner. Once `todos.user_id` exists, authorization becomes a property of the
 query, not a check someone might forget.
 
 :::note
+The complete auth copy includes the CSRF and rate-limit module. The pages show
+and explain the parts that matter; Part 7 goes deeper into the security design.
+:::note
 The auth app uses the CSRF and rate-limit module that Part 7 explains. The tests
 obtain a token through the harness in [auth test harness](/learn-py-web/appendix/auth-test-harness/);
 copy its fixtures and helpers into `tests/conftest.py` before the first auth
@@ -50,24 +53,10 @@ $ uv sync --locked
 The copied project already has the auth schema, modules, tests, and
 `pyproject.toml` name. It is the same app the pages explain.
 
-If you are building every file from the single-user app instead, start with:
-
-```console
-$ cd ..
-$ cp -r todo-web todo-web-auth
-$ cd todo-web-auth
-$ mv tests tests-single
-$ mkdir tests
-$ touch tests/__init__.py
-$ uv add argon2-cffi "pydantic[email]" itsdangerous
-```
-
-Then replace the single-user modules with the auth versions shown in this part
-and add the auth tests from the harness appendix. Move `tests-single` aside so
-the old router tests do not run against the new routes. Edit `pyproject.toml`:
-`name = "todo-web-auth"` and the script becomes `todo-web-auth = "todo_web.__main__:main"`.
-The package name stays `todo_web`, so the imports in the pages still read the
-same.
+The copied project is the supported path for running the auth app. The pages
+show the code that matters for each behavior; use the copied files as the source
+of truth when a module is not shown in full. This avoids assembling a half
+project from excerpts.
 
 ## The auth layout
 

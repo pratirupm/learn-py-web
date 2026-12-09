@@ -63,7 +63,7 @@ $ bun run lint
 50 pages checked: 0 error(s), 32 warning(s).
 
 $ bun run stats --strict
-50 pages, 21,773 prose words, 0 outside 300–2,000.
+50 pages, 21,822 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 28 code block(s) checked: 0 problem(s).

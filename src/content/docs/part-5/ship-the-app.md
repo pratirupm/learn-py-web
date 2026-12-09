@@ -115,6 +115,56 @@ The app logs startup and unexpected errors. It never logs a password, a session
 token, or a form body. A `500` response is generic; the traceback goes to the
 log. In development, Flask's debug page is allowed. In production, it is not.
 
+Add a small logging module. It assigns a request id, logs one line per request,
+and sends `no-store` for dynamic pages:
+
+```python title="src/todo_web/log.py"
+import logging
+import time
+import uuid
+
+from flask import Flask, Response, g, request
+
+
+def configure(settings) -> None:
+    logging.basicConfig(
+        level=getattr(logging, settings.log_level.upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+
+
+def install_request_logging(app: Flask) -> None:
+    @app.before_request
+    def start_request() -> None:
+        g.request_id = uuid.uuid4().hex[:12]
+        g.request_started = time.perf_counter()
+
+    @app.after_request
+    def finish_request(response: Response) -> Response:
+        rid = getattr(g, "request_id", "-")
+        response.headers["X-Request-ID"] = rid
+        if not request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+            logging.getLogger("todo_web").info(
+                "request %s %s %s", request.method, request.path, response.status_code
+            )
+        return response
+```
+
+Call both from the factory:
+
+```python title="src/todo_web/__init__.py"
+from . import log
+
+log.configure(current_settings)
+...
+log.install_request_logging(app)
+```
+
+The requests are logged by `configure`; the `no-store` rule is installed by the
+request hook. The reference module also redacts sensitive fields and supports
+JSON output.
+
 The production settings come from the environment:
 
 ```console

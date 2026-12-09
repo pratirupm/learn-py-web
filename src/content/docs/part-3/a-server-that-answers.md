@@ -155,9 +155,9 @@ test cannot see another test's rows.
 
 `GET /health` returns `200 OK` with the body `ok`.
 
-Write the test in `tests/conftest.py tests/test_router.py`:
+Write the test in `tests/test_router.py`:
 
-```python title="tests/conftest.py tests/test_router.py"
+```python title="tests/test_router.py"
 def test_health_returns_ok(client) -> None:
     response = client.get("/health")
 

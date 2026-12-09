@@ -112,8 +112,18 @@ $ curl -LsSf https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css \
     -o src/todo_web/static/pico.min.css
 ```
 
-Flask serves it at `/static/pico.min.css`. The layout links to that URL. The app
-does not use a custom stylesheet.
+Add one accessibility rule for the skip link:
+
+```css title="src/todo_web/static/a11y.css"
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus {
+    left: 1rem; top: 1rem; z-index: 10; padding: 0.5rem 0.75rem;
+    border-radius: 0.35rem; background: #0f6b62; color: #eef7f4;
+}
+```
+
+Flask serves both files at `/static/`. Pico is the whole design; `a11y.css`
+adds only the hidden-until-focus skip link.
 
 ## The behavior
 
