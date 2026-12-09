@@ -400,6 +400,9 @@ def test_hsts_and_secure_cookie_only_in_production(
         client = app.test_client()
         response = client.get("/login")
         assert response.headers["Strict-Transport-Security"].startswith("max-age=")
+        cookie = response.headers.get("Set-Cookie", "")
+        assert "__Host-csrf=" in cookie
+        assert "Secure" in cookie
     finally:
         app.extensions["db"].close()
 
