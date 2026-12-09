@@ -75,8 +75,9 @@ if user is not None:
 return str(message_page("Check your email", "If that email is registered, a reset link has been sent."))
 ```
 
-The unknown-email path sends nothing but returns the same page. That prevents
-the page from becoming an account-enumeration oracle.
+The unknown-email path sends nothing but returns the same page. The body is not
+an oracle; timing can still differ because the development mailer is synchronous,
+so a real deployment should queue the send.
 
 ## The reset route
 

@@ -94,12 +94,13 @@
 			}
 
 			const title = frame.querySelector('.header .title')?.textContent.trim();
+			const codeLabel = pre.getAttribute('aria-label');
 			frame
 				.querySelectorAll('button[title="Copy to clipboard"]')
 				.forEach((button) =>
 					button.setAttribute(
 						'aria-label',
-						title ? `Copy ${title}` : 'Copy code to clipboard',
+						title ? `Copy ${title}` : `Copy ${codeLabel ?? 'code block'}`,
 					),
 				);
 		});

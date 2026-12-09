@@ -200,7 +200,7 @@ have reached a closed engine or a missing database path.
 ## Save this step
 
 ```console
-$ git add tests/support.py tests/test_e2e.py
+$ git add tests/__init__.py tests/conftest.py tests/support.py tests/test_e2e.py
 $ git commit -m "Test the app over HTTP"
 ```
 

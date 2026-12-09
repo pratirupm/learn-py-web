@@ -22,6 +22,8 @@ different session.
 | signature | a value that proves the token came from the server |
 | binding | the token includes the session it belongs to |
 | constant-time compare | a comparison that does not leak matching prefixes |
+| itsdangerous | a library that signs values with a secret key |
+| serializer | the object that creates and checks signed values |
 
 ## The token
 

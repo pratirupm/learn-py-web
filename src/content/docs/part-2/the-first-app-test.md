@@ -32,8 +32,8 @@ $ mkdir -p tests
 $ uv add --dev pytest
 ```
 
-`uv init --package --vcs none` creates `src/todo_web/`, `pyproject.toml`, and
-`uv.lock`. `mkdir -p tests` creates the test folder. The package name uses an
+`uv init --package --vcs none` creates `src/todo_web/` and `pyproject.toml`.
+`uv add` writes `uv.lock`. `mkdir -p tests` creates the test folder. The package name uses an
 underscore; the project name uses a hyphen. That is the Python convention.
 
 ## The first behavior

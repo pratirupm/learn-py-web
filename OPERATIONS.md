@@ -24,7 +24,7 @@ commit `.env`.
 $ cd reference/todo-web-auth
 $ uv sync --locked
 $ APP_ENV=production SECRET_KEY=... BASE_URL=https://example.com \
-    SECURE_COOKIES=true DATABASE_PATH=/var/lib/todo/todos.db \
+    SECURE_COOKIES=true TRUST_PROXY=true DATABASE_PATH=/var/lib/todo/todos.db \
     uv run python -m todo_web
 ```
 

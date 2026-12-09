@@ -33,6 +33,7 @@ def page(title: str, content: Node) -> Element:
             meta(name="viewport", content="width=device-width, initial-scale=1"),
             title_tag[f"{title} · Todo"],
             link(rel="stylesheet", href="/static/pico.min.css"),
+            link(rel="stylesheet", href="/static/a11y.css"),
         ],
         body[
             a(".skip-link", href="#main")["Skip to content"],

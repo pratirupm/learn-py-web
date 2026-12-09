@@ -21,6 +21,7 @@ can reproduce the environment later.
 | test | a function that states a fact and fails when it is false |
 | pytest | the test runner used throughout the book |
 | lockfile | a file that records exact dependency versions |
+| `assert` | a statement that fails the test when its condition is false |
 
 ## Create the project
 
@@ -32,8 +33,9 @@ $ uv add --dev pytest
 ```
 
 `uv init --package --vcs none` creates a `src/first_python/` package, a
-`pyproject.toml`, a `.python-version`, and `uv.lock`. It does not create a Git
-repository, because we make one ourselves after the first working state.
+`pyproject.toml`, and a `.python-version`. `uv add` writes `uv.lock`. It does
+not create a Git repository, because we make one ourselves after the first
+working state.
 `mkdir -p tests` creates the test folder. `uv add --dev pytest` adds pytest to
 the development dependency group. Development dependencies are tools you need
 while building, not packages the app ships.

@@ -58,7 +58,7 @@ On a narrow screen the same page reflows without horizontal scrolling.
 | HTML | htpy 26.5.1 — components in Python |
 | Models and forms | Pydantic 2.14 |
 | Database | SQLite through SQLAlchemy 2.0 and PugSQL 0.3 |
-| Styling | Pico CSS v2, classless, vendored at `/static/pico.min.css` |
+| Styling | Pico CSS v2, classless, plus one skip-link rule |
 | Passwords | Argon2id |
 | Sessions | opaque tokens stored hashed in SQLite |
 | Security | CSRF, CSP, rate limits, security headers |

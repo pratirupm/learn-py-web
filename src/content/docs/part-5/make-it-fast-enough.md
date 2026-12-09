@@ -51,9 +51,25 @@ def test_index_page_uses_few_queries(app, client) -> None:
 
 The index page needs one query for the list and one for the active count. It
 must not run a query per task. The test asserts three or fewer statements, which
-leaves room for a session lookup in the authenticated app. Run it with
-`uv run pytest tests/test_performance.py`; it passes when the page reads the
-rows and the count once.
+leaves room for a session lookup in the authenticated app.
+
+The second test asks SQLite for its plan:
+
+```python title="tests/test_performance.py"
+from sqlalchemy import text
+
+
+def test_filter_query_uses_the_done_index(db) -> None:
+    with db.engine.connect() as connection:
+        plan = connection.execute(
+            text("EXPLAIN QUERY PLAN SELECT id FROM todos WHERE done = 0")
+        ).all()
+
+    assert "todos_done" in " ".join(str(row) for row in plan)
+```
+
+Run `uv run pytest tests/test_performance.py`; two tests pass when the page reads
+the rows and the count once and the filter uses the index.
 
 ## Use the index
 
@@ -96,7 +112,16 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
 ```
 
 Flask sends `Cache-Control: public, max-age=86400` for static files. Dynamic
-pages keep `no-store`, because they can contain a person's tasks.
+pages keep `no-store`, because they can contain a person's tasks:
+
+```python title="src/todo_web/log.py"
+def install_request_logging(app: Flask) -> None:
+    @app.after_request
+    def no_store(response):
+        if not request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+```
 
 ## A load test
 

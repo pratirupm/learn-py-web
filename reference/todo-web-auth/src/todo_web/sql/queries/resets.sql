@@ -10,7 +10,7 @@ WHERE token_hash = :token_hash;
 -- :name consume_reset :affected
 UPDATE password_resets
 SET used_at = :used_at
-WHERE id = :reset_id AND used_at IS NULL;
+WHERE id = :reset_id AND used_at IS NULL AND expires_at > :now;
 
 -- :name invalidate_user_resets :affected
 UPDATE password_resets

@@ -29,7 +29,7 @@ $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
 46 passed
-Required test coverage of 90% reached. Total coverage: 93.03%
+Required test coverage of 90% reached. Total coverage: 93.11%
 ```
 
 Authenticated (`reference/todo-web-auth/`):
@@ -40,7 +40,7 @@ $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
 68 passed
-Required test coverage of 90% reached. Total coverage: 92.99%
+Required test coverage of 90% reached. Total coverage: 93.05%
 ```
 
 ## Checkpoints
@@ -60,10 +60,10 @@ probes cover foundation `f01–f10`, single-user `01–09, 11, 12`, and auth
 
 ```console
 $ bun run lint
-50 pages checked: 0 error(s), 31 warning(s).
+50 pages checked: 0 error(s), 32 warning(s).
 
 $ bun run stats --strict
-50 pages, 21,388 prose words, 0 outside 300–2,000.
+50 pages, 21,773 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 28 code block(s) checked: 0 problem(s).
@@ -75,7 +75,7 @@ $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
 ```
 
-The 31 lint warnings are advisory: code blocks followed directly by a heading,
+The 32 lint warnings are advisory: code blocks followed directly by a heading,
 and a few short console blocks. They do not fail the gate.
 
 ## Build and links
@@ -105,7 +105,7 @@ The book site is built with Starlight. The app uses Pico CSS and plain forms.
 The manual review covers:
 
 - desktop at 1440×900 and phone at 390×844
-- no horizontal page overflow; long code wraps
+- no page-level horizontal overflow; long code scrolls inside its block
 - labels, focus order, `aria-current`, and `role="alert"` on errors
 - the app works with JavaScript disabled
 - dark and light contrast in the book theme
@@ -113,8 +113,9 @@ The manual review covers:
 ## Known residual risks
 
 - Rate limiting is per process and in memory.
-- Signup responses are generic but status/timing can still be probed.
-- Reset tokens in URLs can appear in access logs; redact at the proxy.
+- Signup status is uniform; forgot-password timing can still differ because the mailer is synchronous.
+- Reset tokens are redacted from app request logs; a proxy access log still needs path redaction.
+- Behind a proxy, rate limits use the trusted client address only when `TRUST_PROXY=true`.
 - CSRF signing depends on `SECRET_KEY`; rotation invalidates outstanding tokens.
 - HSTS assumes TLS terminates at a proxy and `BASE_URL` is HTTPS.
 - The app is not a substitute for a professional security audit.

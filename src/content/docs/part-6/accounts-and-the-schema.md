@@ -34,22 +34,63 @@ final wiring.
 
 ## A second project
 
-Part 6 starts a second project. Copy the single-user project and add the
-authentication packages. The pages show the new modules and the parts of the
-existing files that change; the reference app is the full source of truth.
+Part 6 starts a second project. The authenticated app adds `auth.py`,
+`security.py`, `mailer.py`, `clock.py`, auth components, and auth SQL. The pages
+show the changes; the complete source is in the book repository.
+
+The simplest way to follow the part is to copy the complete auth project:
+
+```console
+$ git clone https://github.com/pratirupm/learn-py-web /tmp/learn-py-web
+$ cp -r /tmp/learn-py-web/reference/todo-web-auth todo-web-auth
+$ cd todo-web-auth
+$ uv sync --locked
+```
+
+The copied project already has the auth schema, modules, tests, and
+`pyproject.toml` name. It is the same app the pages explain.
+
+If you are building every file from the single-user app instead, start with:
 
 ```console
 $ cd ..
 $ cp -r todo-web todo-web-auth
 $ cd todo-web-auth
-$ mkdir -p tests
+$ mv tests tests-single
+$ mkdir tests
 $ touch tests/__init__.py
 $ uv add argon2-cffi "pydantic[email]" itsdangerous
 ```
 
-The new project keeps the same package name, `todo_web`, so the imports in the
-pages still read the same. The tests use relative imports such as
-`from .conftest import signup`; the empty `tests/__init__.py` makes that work.
+Then replace the single-user modules with the auth versions shown in this part
+and add the auth tests from the harness appendix. Move `tests-single` aside so
+the old router tests do not run against the new routes. Edit `pyproject.toml`:
+`name = "todo-web-auth"` and the script becomes `todo-web-auth = "todo_web.__main__:main"`.
+The package name stays `todo_web`, so the imports in the pages still read the
+same.
+
+## The auth layout
+
+The auth layout adds the current user and a CSRF token to the Part 3 shell. The
+signup page calls:
+
+```python title="src/todo_web/components/layout.py"
+def csrf_input(token: str) -> BaseElement:
+    return input(type="hidden", name="csrf_token", value=token)
+
+
+def page(
+    title: str,
+    content: Node,
+    *,
+    user: User | None = None,
+    token: str = "",
+) -> Element:
+    ...
+```
+
+The full layout adds the account navigation, the skip link, and the `lang`
+attribute. The reference file is the complete version.
 
 The auth app factory wires the services together:
 
@@ -170,6 +211,14 @@ Catch the unique violation and return the same generic signup message.
 
 ## The signup form
 
+Email addresses are normalized before validation. A small helper keeps the
+rule in one place:
+
+```python title="src/todo_web/forms.py"
+def _normalize_email(value: str) -> str:
+    return value.strip().lower()
+```
+
 The signup form has an email and a password. `EmailStr` validates the address;
 `SecretStr` masks the password in a `repr`:
 
@@ -230,12 +279,19 @@ def signup_post() -> ResponseReturnValue:
 
 ## The auth service
 
-The route delegates to a service. The service hashes the password, inserts the
-row, and reads it back as a model:
+The route delegates to a service. The service owns the database, the settings,
+the hasher, the clock, and a dummy hash:
 
 ```python title="src/todo_web/auth.py"
 class AuthService:
-    ...
+    def __init__(self, database, settings, hasher, clock) -> None:
+        self.db = database
+        self.settings = settings
+        self.hasher = hasher
+        self.clock = clock
+        self.dummy_hash = hasher.hash("dummy-password-for-timing")
+
+
     def create_user(self, email: str, password: str) -> User:
         now = self.clock.now()
         password_hash = self.hash_password(password)
@@ -293,6 +349,16 @@ The real component adds `autocomplete`, a password error, and a login link.
 -- :name create_user :insert
 INSERT INTO users (email, password_hash, created_at)
 VALUES (:email, :password_hash, :created_at);
+
+-- :name user_by_email :one
+SELECT id, email, password_hash, created_at
+FROM users
+WHERE email = :email;
+
+-- :name user_by_id :one
+SELECT id, email, password_hash, created_at
+FROM users
+WHERE id = :user_id;
 ```
 
 Every value is bound. The email is normalized before it reaches this function,
@@ -354,7 +420,7 @@ same migration that introduces the new one.
 ## Save this step
 
 ```console
-$ git add pyproject.toml uv.lock src/todo_web/models.py src/todo_web/forms.py src/todo_web/web.py src/todo_web/sql tests
+$ git add pyproject.toml uv.lock src/todo_web tests
 $ git commit -m "Add users and signup"
 ```
 

@@ -64,12 +64,12 @@ Every input has a label tied to its id:
 
 ```python title="src/todo_web/components/todos.py"
 label(for_="title")["New task"]
-input(type="text", id="title", name="title", required=True, autofocus=True)
+input(type="text", id="title", name="title", required=True)
 ```
 
 The `for_` becomes the HTML `for` attribute. The `id` and the `for` value match.
-The browser focuses the first field on the page with `autofocus`, and the
-keyboard can reach every button.
+The page does not move focus on load, so the heading is read first; the keyboard
+can reach every field and button.
 
 ## A phone-width check
 
@@ -77,15 +77,9 @@ Pico is responsive by default, but a long title can still push a layout. Test at
 390 by 844 pixels with JavaScript disabled. The title should wrap, the buttons
 should stay visible, and the page should not scroll sideways.
 
-Do this once with a fresh database:
-
-1. Add three tasks, including one long title.
-2. Toggle one, edit another, delete the third.
-3. Follow each filter and check the counts.
-4. Stop the server, start it, and confirm the tasks remain.
-5. Repeat at phone width with JavaScript disabled.
-
-If all five pass, the single-user app is usable.
+The release page runs the final click-through with a fresh database. Do not
+repeat the same checklist twice; use this page to change the markup, then run
+the release pass once.
 
 ## If something went wrong
 

@@ -263,7 +263,7 @@ samp {
 }
 
 .book-shot--phone img {
-	max-width: 24rem;
+	max-width: min(24rem, 100%);
 }
 
 @media (max-width: 640px) {
@@ -276,6 +276,7 @@ samp {
 @media (max-width: 900px) {
 	.sl-menu-button,
 	.sl-search-button,
+	button[data-open-modal],
 	#starlight__sidebar summary,
 	#starlight__sidebar a {
 		min-width: 44px;
@@ -291,5 +292,10 @@ samp {
 /* The mobile search close control is the only visible exit. */
 dialog[aria-label="Search"] button[data-close-modal],
 dialog[aria-label="Search"] .pagefind-ui__search-clear {
-	color: var(--sl-color-text-accent);
+	color: var(--sl-color-text);
+}
+
+.expressive-code pre:focus-visible {
+	outline: 3px solid var(--sl-color-accent-high);
+	outline-offset: 2px;
 }

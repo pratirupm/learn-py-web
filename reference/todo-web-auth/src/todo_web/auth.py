@@ -140,13 +140,16 @@ class AuthService:
 
     def reset_password(self, reset: PasswordReset, password: str) -> bool:
         password_hash = self.hash_password(password)
+        now = self.clock.now()
         with self.db.transaction():
             consumed = self.db.queries.consume_reset(
                 reset_id=reset.id,
-                used_at=self.clock.now(),
+                used_at=now,
+                now=now,
             )
             if consumed != 1:
                 return False
+            self.db.queries.invalidate_user_resets(user_id=reset.user_id, now=now)
             self.db.queries.update_user_password(
                 user_id=reset.user_id,
                 password_hash=password_hash,

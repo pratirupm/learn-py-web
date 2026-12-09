@@ -21,6 +21,9 @@ connection, the transaction, and the pool.
 | migration | a change to the database schema |
 | transaction | a group of changes that succeed or fail together |
 | parameter | a value passed to SQL separately from the statement |
+| engine | SQLAlchemy's pool of database connections |
+| pool | the set of reusable connections the engine keeps |
+| PRAGMA | a SQLite setting applied to a connection |
 
 ## Add the dependencies
 

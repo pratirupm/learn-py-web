@@ -89,8 +89,8 @@ $ uv add --dev pytest
 $ uv run pytest
 ```
 
-`uv init` creates the folder, the package, and a lockfile. `uv add` records a
-dependency. `uv run` runs a command inside the project's environment. You never
+`uv init` creates the folder and the package. `uv add` records a dependency and
+writes the lockfile. `uv run` runs a command inside the project's environment. You never
 activate a virtual environment by hand.
 
 Next: [write the first failing test](/learn-py-web/part-1/a-program-you-can-run/).

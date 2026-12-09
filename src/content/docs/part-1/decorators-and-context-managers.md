@@ -17,6 +17,8 @@ one by hand.
 | closure | a function that remembers a value from its enclosing scope |
 | context manager | an object with setup and cleanup around `with` |
 | protocol | the methods an object must provide |
+| `ParamSpec` | a type hint for the arguments a wrapper passes through |
+| `TypeVar` | a type hint for a value whose type stays consistent |
 
 ## A timer decorator
 

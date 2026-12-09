@@ -20,6 +20,9 @@ compute. Argon2id is the current recommendation for new applications.
 
 ## Add the dependency
 
+The auth project already added these packages. If you are starting from a bare
+project, run:
+
 ```console
 $ uv add argon2-cffi 'pydantic[email]'
 ```
@@ -33,6 +36,16 @@ $ uv add argon2-cffi 'pydantic[email]'
 ```python title="src/todo_web/domain.py"
 MIN_PASSWORD_LEN = 12
 MAX_PASSWORD_LEN = 200
+
+...
+
+def check_password(raw: str) -> str:
+    ...
+    if len(raw) < MIN_PASSWORD_LEN:
+        raise ValueError(f"Password must be at least {MIN_PASSWORD_LEN} characters.")
+    if len(raw) > MAX_PASSWORD_LEN:
+        raise ValueError(f"Password is too long (max {MAX_PASSWORD_LEN} characters).")
+    return raw
 ```
 
 The validator checks the length without stripping spaces. A passphrase can

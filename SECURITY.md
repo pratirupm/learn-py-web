@@ -38,7 +38,7 @@ certification.
 - Password policy: 12–200 characters, no stripping.
 - Session tokens: 32 random bytes, URL-safe, SHA-256 at rest.
 - Session expiry: 30 days; expired rows are deleted on lookup.
-- Login rotates the session; logout and reset delete sessions.
+- Login rotates the session; logout deletes the current session, and reset deletes all sessions.
 - Reset tokens: 32 random bytes, hashed, 60-minute expiry, single use.
 - CSRF: `itsdangerous` signed token in a cookie and a form field, bound to the
   session hash or `anon`, constant-time compare, 2-hour max age.

@@ -43,6 +43,64 @@ the production server used later; it is added now so the run command works.
 `pytest-cov` adds coverage, `ruff` is the linter, and `ty` is the type checker
 behind `uv check`.
 
+## The settings
+
+`src/todo_web/config.py` defines the values the app needs at startup:
+
+```python title="src/todo_web/config.py"
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_path: Path = Path("todos.db")
+    secret_key: SecretStr = SecretStr("dev-only-change-me")
+    base_url: str = "http://127.0.0.1:3000"
+    secure_cookies: bool = False
+    port: int = 3000
+    app_env: Literal["development", "production"] = "development"
+    ...
+```
+
+`DATABASE_PATH`, `PORT`, and the rest can be set in the environment. A `.env`
+file is read when present. The `SecretStr` keeps the value out of a `repr`.
+
+## The app factory
+
+`src/todo_web/__init__.py` builds the app:
+
+```python title="src/todo_web/__init__.py"
+from flask import Flask
+
+from .config import Settings
+from .db import Database
+from .web import bp
+
+
+def create_app(settings: Settings | None = None) -> Flask:
+    current_settings = settings or Settings()
+
+    app = Flask(__name__, static_folder="static", static_url_path="/static")
+    app.config["SETTINGS"] = current_settings
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+
+    database = Database(current_settings.database_path)
+    app.extensions["db"] = database
+    app.extensions["settings"] = current_settings
+
+    app.register_blueprint(bp)
+
+    return app
+```
+
+An app factory makes tests independent: each test builds a fresh app with a
+temporary database. The factory also keeps the production entry point small.
+
 ## The test fixtures
 
 The router test uses a `client` fixture. Add `tests/conftest.py`:
@@ -93,40 +151,13 @@ def db(app) -> Database:
 fixture closes the database after the test. Each test gets its own app, so one
 test cannot see another test's rows.
 
-## The settings
-
-`src/todo_web/config.py` defines the values the app needs at startup:
-
-```python title="src/todo_web/config.py"
-from pathlib import Path
-from typing import Literal
-
-from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    database_path: Path = Path("todos.db")
-    secret_key: SecretStr = SecretStr("dev-only-change-me")
-    base_url: str = "http://127.0.0.1:3000"
-    secure_cookies: bool = False
-    port: int = 3000
-    app_env: Literal["development", "production"] = "development"
-    ...
-```
-
-`DATABASE_PATH`, `PORT`, and the rest can be set in the environment. A `.env`
-file is read when present. The `SecretStr` keeps the value out of a `repr`.
-
 ## The behavior
 
 `GET /health` returns `200 OK` with the body `ok`.
 
-Write the test in `tests/test_router.py`:
+Write the test in `tests/conftest.py tests/test_router.py`:
 
-```python title="tests/test_router.py"
+```python title="tests/conftest.py tests/test_router.py"
 def test_health_returns_ok(client) -> None:
     response = client.get("/health")
 
@@ -135,62 +166,20 @@ def test_health_returns_ok(client) -> None:
 ```
 
 The `client` fixture is a Flask test client. It sends a request to the app
-object and returns a response without opening a port.
-
-## The app factory
-
-`src/todo_web/__init__.py` builds the app:
-
-```python title="src/todo_web/__init__.py"
-from flask import Flask
-
-from . import errors, log
-from .config import Settings
-from .db import Database
-from .web import bp
-
-
-def create_app(settings: Settings | None = None) -> Flask:
-    current_settings = settings or Settings()
-    log.configure(current_settings)
-
-    app = Flask(__name__, static_folder="static", static_url_path="/static")
-    app.config["SETTINGS"] = current_settings
-    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
-
-    database = Database(current_settings.database_path)
-    app.extensions["db"] = database
-    app.extensions["settings"] = current_settings
-
-    app.register_blueprint(bp)
-    errors.register(app)
-    log.install_request_logging(app)
-
-    return app
-```
-
-An app factory makes tests independent: each test builds a fresh app with a
-temporary database. The factory also keeps the production entry point small.
+object and returns a response without opening a port. Run
+`uv run pytest tests/test_router.py`; it fails because `web.py` does not exist
+yet. The glue and route below make it pass.
 
 ## The glue
 
 The routes share a few small helpers. Put them near the top of `web.py`:
 
 ```python title="src/todo_web/web.py"
-from __future__ import annotations
-
-import time
 from typing import cast
 
-from flask import Blueprint, current_app, redirect, request, url_for
-from flask.typing import ResponseReturnValue
-from pydantic import ValidationError
+from flask import Blueprint, current_app
 
-from .components.todos import edit_page, index_page
 from .db import Database
-from .domain import TodoFilter
-from .errors import AppError, NotFound
-from .forms import TodoForm, TodoQuery, first_error
 from .models import Todo
 
 bp = Blueprint("web", __name__)
@@ -206,24 +195,11 @@ def _todos(done: int | None) -> list[Todo]:
 
 def _active_count() -> int:
     return get_db().queries.count_todos(done=0)
-
-
-def _filter() -> tuple[TodoQuery | None, str | None]:
-    try:
-        return TodoQuery.model_validate(request.args.to_dict()), None
-    except ValidationError:
-        return None, "Invalid filter."
 ```
 
-`first_error` lives in `forms.py`:
-
-```python title="src/todo_web/forms.py"
-def first_error(exc: ValidationError, field: str = "title") -> str:
-    return form_errors(exc).get(field, "Invalid value.")
-```
-
-These helpers are small on purpose: one place to read the database, one place to
-validate the filter, and one place to choose a form message.
+These helpers are small on purpose: one place to read the database and one place
+to count the active rows. The filter helper and the form message arrive with the
+forms page, so the health test does not need them yet.
 
 ## The route
 
@@ -288,7 +264,7 @@ running an old process. Stop it and start again.
 ## Save this step
 
 ```console
-$ git add pyproject.toml uv.lock src/todo_web/__init__.py src/todo_web/__main__.py src/todo_web/config.py src/todo_web/web.py tests/test_router.py
+$ git add pyproject.toml uv.lock src/todo_web/__init__.py src/todo_web/__main__.py src/todo_web/config.py src/todo_web/web.py tests/conftest.py tests/test_router.py
 $ git commit -m "Add a health route"
 ```
 

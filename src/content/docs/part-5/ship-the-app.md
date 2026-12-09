@@ -40,7 +40,7 @@ A healthy run looks like this:
 ```console
 $ uv run pytest --cov --cov-fail-under=90
 46 passed
-Required test coverage of 90% reached. Total coverage: 93.03%
+Required test coverage of 90% reached. Total coverage: 93.11%
 ```
 
 The exact count and percentage will differ as the app grows. The point is that
@@ -51,6 +51,8 @@ the command is repeatable and the result is visible.
 Waitress is a pure-Python WSGI server. It runs one process with four threads:
 
 ```python title="src/todo_web/__main__.py"
+import logging
+
 from waitress import serve
 
 from . import create_app
@@ -60,6 +62,9 @@ from .config import Settings
 def main() -> None:
     settings = Settings()
     app = create_app(settings)
+    logging.getLogger("todo_web").info(
+        "listening on http://127.0.0.1:%s", settings.port
+    )
     serve(app, host="127.0.0.1", port=settings.port, threads=4)
 
 

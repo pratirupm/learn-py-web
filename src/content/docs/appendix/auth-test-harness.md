@@ -126,6 +126,11 @@ The parser does not depend on attribute order. A regular expression would be
 shorter but more fragile. The rest of the harness builds on it:
 
 ```python title="tests/conftest.py"
+import re
+
+PASSWORD = "correct horse battery staple"
+
+
 def csrf_token(html: str) -> str:
     parser = _CSRFExtractor()
     parser.feed(html)
@@ -144,15 +149,22 @@ def post_form(client, path: str, data: dict[str, str], page: str | None = None):
     return client.post(path, data={**data, "csrf_token": token})
 
 
-def signup(client, email="ada@example.com", password="correct horse battery staple"):
+def signup(client, email="ada@example.com", password=PASSWORD):
     return post_form(client, "/signup", {"email": email, "password": password})
 
 
-def login(client, email="ada@example.com", password="correct horse battery staple"):
+def login(
+    client,
+    email="ada@example.com",
+    password=PASSWORD,
+    *,
+    ip: str = "203.0.113.10",
+):
     token = get_csrf(client, "/login")
     return client.post(
         "/login",
         data={"email": email, "password": password, "csrf_token": token},
+        environ_base={"REMOTE_ADDR": ip},
     )
 
 
@@ -161,6 +173,14 @@ def auth_client(client, email="ada@example.com"):
     response = login(client, email)
     assert response.status_code == 303
     return client
+
+
+def reset_token_from_mail(mailer) -> str:
+    message = mailer.last
+    assert message is not None
+    match = re.search(r"/reset-password/([A-Za-z0-9_-]+)", message.body)
+    assert match, message.body
+    return match.group(1)
 ```
 
 ## A test with the harness

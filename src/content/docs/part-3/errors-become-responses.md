@@ -65,28 +65,31 @@ request id to the page, not to the status line.
 ## The handlers
 
 ```python title="src/todo_web/errors.py"
-@app.errorhandler(AppError)
-def handle_app_error(error: AppError) -> tuple[Response, int]:
-    return _response(error.status_code, error.message)
+from flask import Flask
 
 
-@app.errorhandler(404)
-def handle_not_found(_error: Exception) -> tuple[Response, int]:
-    return _response(404, "not found")
+def register(app: Flask) -> None:
+    @app.errorhandler(AppError)
+    def handle_app_error(error: AppError) -> tuple[Response, int]:
+        return _response(error.status_code, error.message)
 
+    @app.errorhandler(404)
+    def handle_not_found(_error: Exception) -> tuple[Response, int]:
+        return _response(404, "not found")
 
-@app.errorhandler(405)
-def handle_method_not_allowed(error: Exception) -> tuple[Response, int]:
-    response, status = _response(405, "method not allowed")
-    valid_methods = getattr(error, "valid_methods", None)
-    if valid_methods:
-        response.headers["Allow"] = ", ".join(valid_methods)
-    return response, status
+    @app.errorhandler(405)
+    def handle_method_not_allowed(error: Exception) -> tuple[Response, int]:
+        response, status = _response(405, "method not allowed")
+        valid_methods = getattr(error, "valid_methods", None)
+        if valid_methods:
+            response.headers["Allow"] = ", ".join(valid_methods)
+        return response, status
 ```
 
-The app handler catches `NotFound` and any other `AppError`. The `404` handler
-catches unknown routes. The `405` handler keeps the `Allow` header, which tells a
-client which methods the path accepts.
+Add `from . import errors` and `errors.register(app)` to `create_app`. The app
+handler catches `NotFound` and any other `AppError`. The `404` handler catches
+unknown routes. The `405` handler keeps the `Allow` header, which tells a client
+which methods the path accepts.
 
 ## The behavior
 
@@ -99,7 +102,9 @@ def test_unknown_routes_and_wrong_methods(client) -> None:
     assert response.status_code == 404
     assert "not found" in response.text
 
-    assert client.get("/todos").status_code == 405
+    response = client.get("/todos")
+    assert response.status_code == 405
+    assert response.headers["Allow"]
     assert client.post("/").status_code == 405
 ```
 
@@ -128,9 +133,27 @@ page. In development, Flask's debug page is useful; in production, it is a leak.
 
 ```python title="src/todo_web/errors.py"
 @app.errorhandler(500)
-def handle_server_error(_error: Exception) -> Response:
+def handle_server_error(_error: Exception) -> tuple[Response, int]:
     log.exception("unhandled server error")
     return _response(500, "Something went wrong.")
+```
+
+A database that cannot get its lock is a temporary failure, not a bug. Map the
+SQLite busy error to `503` and keep every other database error a `500`:
+
+```python title="src/todo_web/errors.py"
+from sqlalchemy.exc import OperationalError
+
+
+@app.errorhandler(OperationalError)
+def handle_database_busy(error: OperationalError) -> tuple[Response, int]:
+    if "locked" not in str(error).lower():
+        log.error("database error")
+        return _response(500, "Something went wrong.")
+    log.warning("database busy")
+    response, status = _response(503, "The database is busy. Try again.")
+    response.headers["Retry-After"] = "1"
+    return response, status
 ```
 
 The log has the traceback. The visitor gets one sentence. Later, a request id

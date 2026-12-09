@@ -39,19 +39,20 @@ def page(title: str, content: Node) -> Element:
             meta(name="viewport", content="width=device-width, initial-scale=1"),
             title_tag[f"{title} · Todo"],
             link(rel="stylesheet", href="/static/pico.min.css"),
+            link(rel="stylesheet", href="/static/a11y.css"),
         ],
         body[
-            main(".container")[
-                header[nav[a(href="/")["Todo"]]],
-                content,
-                footer[p["A small todo app."]],
-            ],
+            a(".skip-link", href="#main")["Skip to content"],
+            header(".container")[nav(aria_label="Primary")[a(href="/")["Todo"]]],
+            main("#main.container", tabindex="-1")[content],
+            footer(".container")[p["A small todo app."]],
         ],
     ]
 ```
 
-htpy adds `<!doctype html>` automatically when the root is `html`. `main(".container")`
-is shorthand for a class attribute. Children go inside square brackets.
+htpy adds `<!doctype html>` automatically when the root is `html`. The skip
+link, header, main, and footer are siblings; the main landmark gets `id="main"`
+so the skip link can focus it. Children go inside square brackets.
 
 ## The index page
 
@@ -74,7 +75,7 @@ def index_page(
             error and p(role="alert")[error] or None,
             form(action="/todos", method="post")[
                 label(for_="title")["New task"],
-                input(name="title", value=draft, required=True),
+                input(type="text", id="title", name="title", value=draft, required=True),
                 button(type="submit")["Add"],
             ],
             ul(aria_label="Tasks")[

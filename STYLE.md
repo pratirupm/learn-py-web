@@ -66,8 +66,8 @@ for an app or security step. Code blocks and terminal transcripts are not prose.
 - **No deprecated packages.** Use the versions in the reference lockfiles.
 - **No JavaScript in the app.** The finished todo app works with JavaScript
   disabled.
-- **No custom CSS in the app.** Pico CSS, classless, from a local file, is the
-  whole stylesheet.
+- **Only one custom rule in the app.** Pico CSS, classless, is the stylesheet;
+  `a11y.css` adds only the hidden-until-focus skip link.
 - **No template files.** HTML is written with htpy components in Python.
 - **uv only.** Do not teach `pip install`, `python -m venv`, or
   `requirements.txt`.

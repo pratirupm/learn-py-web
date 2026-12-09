@@ -112,5 +112,5 @@ def register(app: Flask) -> None:
 
     @app.errorhandler(500)
     def handle_server_error(_error: Exception) -> Response:
-        log.exception("unhandled server error", extra=_extra())
+        log.error("unhandled server error", extra=_extra())
         return _response(500, "Something went wrong.")

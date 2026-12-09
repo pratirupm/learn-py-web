@@ -16,6 +16,7 @@ clear layout keeps imports readable.
 | import | make names from another module available |
 | `src` layout | put the package under `src/` so tests import the installed code |
 | entry point | the function a command runs |
+| `__name__` | the module name; it is `"__main__"` when the file runs directly |
 
 ## The package
 

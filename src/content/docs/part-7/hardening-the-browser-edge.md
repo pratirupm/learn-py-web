@@ -26,13 +26,17 @@ one place is less likely to become a full compromise.
 
 ```python title="src/todo_web/security.py"
 response.headers["X-Content-Type-Options"] = "nosniff"
-response.headers["Referrer-Policy"] = "same-origin"
+response.headers["Referrer-Policy"] = (
+    "no-referrer"
+    if request.path.startswith("/reset-password/")
+    else "same-origin"
+)
 response.headers["X-Frame-Options"] = "DENY"
 response.headers["Content-Security-Policy"] = (
     "default-src 'self'; style-src 'self'; img-src 'self' data:; "
     "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 )
-if settings.secure_cookies:
+if settings.secure_cookies or settings.base_url.startswith("https://"):
     response.headers["Strict-Transport-Security"] = (
         "max-age=31536000; includeSubDomains"
     )
@@ -40,8 +44,9 @@ if settings.secure_cookies:
 
 The CSS is served from the same origin, so `style-src 'self'` works without an
 inline exception. There is no script on the page, so the default policy has
-nothing to allow. HSTS appears only when the app is configured for HTTPS; on a
-local HTTP server it would be wrong.
+nothing to allow. Reset pages use `no-referrer` so the token in their URL is not
+sent to a same-origin static request or proxy log. HSTS appears when the app is
+configured for HTTPS; on a local HTTP server it would be wrong.
 
 ## Cookies
 
@@ -89,7 +94,9 @@ class RateLimiter:
 
 The lock makes the deque safe across request threads. The key includes the
 client address and, for login, the normalized email. A blocked call raises
-`RateLimited`, and the error handler sets `Retry-After`.
+`RateLimited`, and the error handler sets `Retry-After`. Behind a proxy, set
+`TRUST_PROXY=true` only when the proxy overwrites `X-Forwarded-For`; otherwise
+every client shares the proxy address and the limits become global.
 
 | Action | Limit | Window |
 |---|---:|---|
