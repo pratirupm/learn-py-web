@@ -22,3 +22,5 @@ reference/*/.ruff_cache/
 reference/*/src/**/__pycache__/
 
 .playwright-mcp/
+
+/*-snapshot.yml
