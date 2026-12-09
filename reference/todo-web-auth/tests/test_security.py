@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+import logging
+
+from todo_web.security import CSRF, RateLimiter
+
+from .conftest import FakeClock, auth_client
+
+
+def test_rate_limiter_allows_then_blocks() -> None:
+    clock = FakeClock()
+    limiter = RateLimiter(clock)
+
+    assert limiter.retry_after("login", 2, 10) == 0
+    assert limiter.retry_after("login", 2, 10) == 0
+    assert limiter.retry_after("login", 2, 10) > 0
+
+    assert limiter.retry_after("other", 2, 10) == 0
+
+
+def test_rate_limiter_window_resets() -> None:
+    clock = FakeClock()
+    limiter = RateLimiter(clock)
+
+    assert limiter.retry_after("login", 1, 10) == 0
+    assert limiter.retry_after("login", 1, 10) > 0
+    clock.advance(10)
+    assert limiter.retry_after("login", 1, 10) == 0
+
+
+def test_csrf_tokens_are_bound_and_compared() -> None:
+    csrf = CSRF("a-secret-key", max_age=60)
+    token = csrf.issue("session-hash")
+
+    assert csrf.validate(token, token, "session-hash")
+    assert not csrf.validate(token, token, "other-session")
+    assert not csrf.validate(token, token + "x", "session-hash")
+    assert not csrf.validate(None, token, "session-hash")
+    assert not csrf.validate(token, None, "session-hash")
+    assert not csrf.validate("forged", "forged", "session-hash")
+
+
+def test_invalid_filter_is_400(client) -> None:
+    auth_client(client)
+
+    assert client.get("/?filter=lol").status_code == 400
+
+
+def test_405_keeps_the_allow_header(client) -> None:
+    response = client.get("/todos")
+
+    assert response.status_code == 405
+    assert response.headers["Allow"]
+
+
+def test_unhandled_error_is_generic_and_logged(app, client, caplog) -> None:
+    @app.get("/boom")
+    def boom() -> str:
+        raise RuntimeError("secret detail")
+
+    with caplog.at_level(logging.ERROR):
+        response = client.get("/boom")
+
+    assert response.status_code == 500
+    assert "Something went wrong." in response.text
+    assert "secret detail" not in response.text
+    assert response.headers["X-Request-ID"]
+    assert "unhandled server error" in caplog.text

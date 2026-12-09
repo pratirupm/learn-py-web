@@ -1,0 +1,51 @@
+def clean_title(raw: str) -> str:
+    title = raw.strip()
+    if not title:
+        raise ValueError("Task cannot be empty.")
+    if len(title) > 200:
+        raise ValueError("Task is too long (max 200 characters).")
+    return title
+
+from pydantic import BaseModel, ConfigDict
+
+class Todo(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+    id: int
+    title: str
+    done: bool
+    created_at: int
+
+class Store:
+    def __init__(self) -> None:
+        self.rows: dict[int, dict[str, object]] = {}
+        self.next_id = 1
+    def create(self, title: str) -> int:
+        todo_id = self.next_id
+        self.next_id += 1
+        self.rows[todo_id] = {"id": todo_id, "title": title, "done": False}
+        return todo_id
+    def list(self) -> list[dict[str, object]]:
+        return list(self.rows.values())
+
+def health() -> str:
+    return "ok"
+
+from htpy import body, h1, html, main
+
+def index_page() -> str:
+    return str(html[body[main(".container")[h1["Todos"]]]])
+
+def create_result(title: str) -> tuple[str, str]:
+    try:
+        clean_title(title)
+    except ValueError as error:
+        return ("error", str(error))
+    return ("redirect", "/")
+
+class CheckpointError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        self.status = status
+        self.message = message
+
+def not_found() -> None:
+    raise CheckpointError(404, "not found")

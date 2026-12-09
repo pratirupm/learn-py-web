@@ -1,0 +1,71 @@
+"""Page layout and shared error pages."""
+
+from __future__ import annotations
+
+from htpy import (
+    Element,
+    Node,
+    a,
+    body,
+    footer,
+    head,
+    header,
+    html,
+    link,
+    main,
+    meta,
+    nav,
+    p,
+)
+from htpy import title as title_tag
+
+from ..domain import TodoFilter
+
+
+def page(title: str, content: Node) -> Element:
+    """Wrap page content in the shared document shell."""
+
+    return html[
+        head[
+            meta(charset="utf-8"),
+            meta(name="viewport", content="width=device-width, initial-scale=1"),
+            title_tag[f"{title} · Todo"],
+            link(rel="stylesheet", href="/static/pico.min.css"),
+        ],
+        body[
+            main(".container")[
+                header[nav[a(href="/")["Todo"],],],
+                content,
+                footer[
+                    p["A small todo app built with Flask, htpy, Pydantic, and SQLite."],
+                ],
+            ],
+        ],
+    ]
+
+
+def error_page(status: int, message: str) -> Element:
+    """A small, accessible error page."""
+
+    return page(
+        f"Error {status}",
+        p(role="alert")[message],
+    )
+
+
+def filter_nav(current: TodoFilter) -> Element:
+    """Render the all/active/done links."""
+
+    def item(label: str, value: TodoFilter) -> Element:
+        return a(
+            href=f"/?filter={value.value}",
+            aria_current="page" if current == value else None,
+        )[label]
+
+    return nav[
+        item("All", TodoFilter.all),
+        " · ",
+        item("Active", TodoFilter.active),
+        " · ",
+        item("Done", TodoFilter.done),
+    ]
