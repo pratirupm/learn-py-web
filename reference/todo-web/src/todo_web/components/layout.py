@@ -16,6 +16,7 @@ from htpy import (
     meta,
     nav,
     p,
+    small,
 )
 from htpy import title as title_tag
 
@@ -44,13 +45,13 @@ def page(title: str, content: Node) -> Element:
     ]
 
 
-def error_page(status: int, message: str) -> Element:
+def error_page(status: int, message: str, request_id: str | None = None) -> Element:
     """A small, accessible error page."""
 
-    return page(
-        f"Error {status}",
-        p(role="alert")[message],
-    )
+    content: list[Element] = [p(role="alert")[message]]
+    if request_id:
+        content.append(p[small[f"Request {request_id}"]])
+    return page(f"Error {status}", content)
 
 
 def filter_nav(current: TodoFilter) -> Element:

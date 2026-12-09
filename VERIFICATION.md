@@ -28,8 +28,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-42 passed
-Required test coverage of 90% reached. Total coverage: 93.77%
+43 passed
+Required test coverage of 90% reached. Total coverage: 94.13%
 ```
 
 Authenticated (`reference/todo-web-auth/`):

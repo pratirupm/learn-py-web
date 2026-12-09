@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-from flask import Flask, Response
+from flask import Flask, Response, g
 
 from .components.layout import error_page
 
@@ -33,9 +33,15 @@ class NotFound(AppError):
 
 
 def _response(status: int, message: str) -> tuple[Response, int]:
-    return Response(
-        str(error_page(status, message)), status=status, mimetype="text/html"
-    ), status
+    request_id = getattr(g, "request_id", None)
+    return (
+        Response(
+            str(error_page(status, message, request_id=request_id)),
+            status=status,
+            mimetype="text/html",
+        ),
+        status,
+    )
 
 
 def register(app: Flask) -> None:
