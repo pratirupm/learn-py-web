@@ -63,7 +63,7 @@ $ bun run lint
 50 pages checked: 0 error(s), 21 warning(s).
 
 $ bun run stats --strict
-50 pages, 20,301 prose words, 0 outside 300–2,000.
+50 pages, 20,330 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 27 code block(s) checked: 0 problem(s).
@@ -85,7 +85,7 @@ $ bun run build
 51 page(s) built
 
 $ bun run links
-All 3,302 internal links resolve.
+All 3,305 internal links resolve.
 ```
 
 ## Performance
