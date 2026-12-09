@@ -39,8 +39,8 @@ A healthy run looks like this:
 
 ```console
 $ uv run pytest --cov --cov-fail-under=90
-38 passed
-Required test coverage of 90% reached. Total coverage: 93.40%
+42 passed
+Required test coverage of 90% reached. Total coverage: 93.77%
 ```
 
 The exact count and percentage will differ as the app grows. The point is that
