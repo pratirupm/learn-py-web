@@ -96,8 +96,8 @@ ability to repeat the walk.
 
 ## Why lazy matters
 
-A lazy generator starts work immediately and uses memory in proportion to what
-the consumer asks for. The app uses lists for page-sized data; laziness matters
+Creating a generator is cheap; work starts on the first `next()` or iteration.
+Memory grows in proportion to what the consumer asks for. The app uses lists for page-sized data; laziness matters
 more for logs, files, and streams.
 
 ## If something went wrong

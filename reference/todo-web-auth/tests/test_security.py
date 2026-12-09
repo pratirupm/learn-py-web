@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 
+from sqlalchemy.exc import OperationalError
+
 from todo_web.security import CSRF, RateLimiter
 
 from .conftest import FakeClock, auth_client
@@ -53,6 +55,16 @@ def test_405_keeps_the_allow_header(client) -> None:
     assert response.headers["Allow"]
 
 
+def test_reset_token_is_redacted_from_request_logs(client, caplog) -> None:
+    token = "SUPER-SECRET-RESET-TOKEN"
+    with caplog.at_level(logging.INFO, logger="todo_web"):
+        client.get(f"/reset-password/{token}")
+
+    for record in caplog.records:
+        assert token not in record.getMessage()
+        assert token not in str(getattr(record, "path", ""))
+
+
 def test_unhandled_error_is_generic_and_logged(app, client, caplog) -> None:
     @app.get("/boom")
     def boom() -> str:
@@ -67,3 +79,15 @@ def test_unhandled_error_is_generic_and_logged(app, client, caplog) -> None:
     assert response.headers["X-Request-ID"]
     assert response.headers["X-Request-ID"] in response.text
     assert "unhandled server error" in caplog.text
+
+
+def test_database_busy_is_503(app, client) -> None:
+    @app.get("/busy")
+    def busy() -> str:
+        raise OperationalError("SELECT 1", {}, Exception("database is locked"))
+
+    response = client.get("/busy")
+
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "1"
+    assert "database is busy" in response.text

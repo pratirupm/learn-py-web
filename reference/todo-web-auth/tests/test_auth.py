@@ -54,8 +54,8 @@ def test_duplicate_signup_is_generic(client, db) -> None:
     signup(client)
     response = signup(client, "ADA@example.com")
 
-    assert response.status_code == 422
-    assert "Could not create account." in response.text
+    assert response.status_code == 303
+    assert response.headers["Location"] == "/login"
     assert db.queries.user_by_email(email="ada@example.com") is not None
 
 
@@ -140,6 +140,16 @@ def test_login_rate_limit(client) -> None:
         assert response.status_code == 422
 
     response = login(client, password="wrong", ip="203.0.113.99")
+    assert response.status_code == 429
+    assert response.headers["Retry-After"]
+
+
+def test_login_aggregate_ip_rate_limit(client) -> None:
+    for index in range(20):
+        response = login(client, f"nobody{index}@example.com", password="wrong")
+        assert response.status_code == 422
+
+    response = login(client, "blocked@example.com", password="wrong")
     assert response.status_code == 429
     assert response.headers["Retry-After"]
 

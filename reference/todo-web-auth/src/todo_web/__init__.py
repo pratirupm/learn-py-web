@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from argon2 import PasswordHasher
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import errors, log, security
 from .auth import AuthService
@@ -29,6 +30,8 @@ def create_app(
     current_hasher = hasher or PasswordHasher()
 
     app = Flask(__name__, static_folder="static", static_url_path="/static")
+    if current_settings.trust_proxy:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
     app.config["SETTINGS"] = current_settings
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     app.config["MAX_FORM_MEMORY_SIZE"] = 16 * 1024

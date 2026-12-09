@@ -82,8 +82,9 @@ book talks about. The app works with JavaScript disabled.
 In the next page you create a project and run a test:
 
 ```console
-$ uv init --package first-python
+$ uv init --package --vcs none --python 3.14 first-python
 $ cd first-python
+$ mkdir -p tests
 $ uv add --dev pytest
 $ uv run pytest
 ```

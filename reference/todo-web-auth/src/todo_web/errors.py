@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from flask import Flask, Response, g
+from sqlalchemy.exc import OperationalError
 
 from .components.layout import error_page
 
@@ -58,9 +59,17 @@ def _response(status: int, message: str) -> Response:
     )
 
 
+def _extra() -> dict[str, object]:
+    return {"request_id": getattr(g, "request_id", None)}
+
+
 def register(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(error: AppError) -> Response:
+        if error.status_code in {403, 429}:
+            log.warning(
+                "security event", extra={**_extra(), "status": error.status_code}
+            )
         response = _response(error.status_code, error.message)
         if isinstance(error, RateLimited):
             response.headers["Retry-After"] = str(error.retry_after)
@@ -90,7 +99,18 @@ def register(app: Flask) -> None:
     def handle_too_large(_error: Exception) -> Response:
         return _response(413, "Request is too large.")
 
+    @app.errorhandler(OperationalError)
+    def handle_database_busy(error: OperationalError) -> Response:
+        message = str(error).lower()
+        if "locked" not in message and "busy" not in message:
+            log.error("database error", extra=_extra())
+            return _response(500, "Something went wrong.")
+        log.warning("database busy", extra=_extra())
+        response = _response(503, "The database is busy. Try again.")
+        response.headers["Retry-After"] = "1"
+        return response
+
     @app.errorhandler(500)
     def handle_server_error(_error: Exception) -> Response:
-        log.exception("unhandled server error")
+        log.exception("unhandled server error", extra=_extra())
         return _response(500, "Something went wrong.")

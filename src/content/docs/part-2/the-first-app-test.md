@@ -26,14 +26,15 @@ Move to the folder you made in the setup page. Create a uv project named
 `todo-web`:
 
 ```console
-$ uv init --package todo-web
+$ uv init --package --vcs none --python 3.14 todo-web
 $ cd todo-web
+$ mkdir -p tests
 $ uv add --dev pytest
 ```
 
-`uv init --package` creates `src/todo_web/`, `tests/`, `pyproject.toml`, and
-`uv.lock`. The package name uses an underscore; the project name uses a hyphen.
-That is the Python convention.
+`uv init --package --vcs none` creates `src/todo_web/`, `pyproject.toml`, and
+`uv.lock`. `mkdir -p tests` creates the test folder. The package name uses an
+underscore; the project name uses a hyphen. That is the Python convention.
 
 ## The first behavior
 
@@ -114,7 +115,9 @@ def test_too_long_title_is_rejected() -> None:
         clean_title(long_title)
 ```
 
-Run the test. It fails because the function still returns the long string. Add
+Update the import at the top of `tests/test_domain.py` to
+`from todo_web.domain import MAX_TITLE_LEN, clean_title`. Run the test. It fails
+because the function still returns the long string. Add
 the length check:
 
 <!-- verify: src/todo_web/domain.py -->
@@ -147,7 +150,7 @@ function, or the import is missing in the test.
 
 ```console
 $ git init
-$ git add pyproject.toml uv.lock src tests
+$ git add .python-version pyproject.toml uv.lock src tests
 $ git commit -m "Validate todo titles"
 ```
 

@@ -117,13 +117,15 @@ class AuthService:
     def create_reset(self, user_id: int) -> str:
         now = self.clock.now()
         token = self.new_token()
-        self.db.queries.create_reset(
-            user_id=user_id,
-            token_hash=self.token_hash(token),
-            created_at=now,
-            expires_at=now + self.settings.reset_ttl,
-        )
-        self.db.queries.delete_expired_resets(now=now)
+        with self.db.transaction():
+            self.db.queries.invalidate_user_resets(user_id=user_id, now=now)
+            self.db.queries.create_reset(
+                user_id=user_id,
+                token_hash=self.token_hash(token),
+                created_at=now,
+                expires_at=now + self.settings.reset_ttl,
+            )
+            self.db.queries.delete_expired_resets(now=now)
         return token
 
     def reset_by_token(self, token: str) -> PasswordReset | None:
@@ -136,17 +138,21 @@ class AuthService:
             return None
         return reset
 
-    def reset_password(self, reset: PasswordReset, password: str) -> None:
+    def reset_password(self, reset: PasswordReset, password: str) -> bool:
         password_hash = self.hash_password(password)
-        self.db.queries.update_user_password(
-            user_id=reset.user_id,
-            password_hash=password_hash,
-        )
-        self.db.queries.mark_reset_used(
-            reset_id=reset.id,
-            used_at=self.clock.now(),
-        )
-        self.delete_user_sessions(reset.user_id)
+        with self.db.transaction():
+            consumed = self.db.queries.consume_reset(
+                reset_id=reset.id,
+                used_at=self.clock.now(),
+            )
+            if consumed != 1:
+                return False
+            self.db.queries.update_user_password(
+                user_id=reset.user_id,
+                password_hash=password_hash,
+            )
+            self.db.queries.delete_user_sessions(user_id=reset.user_id)
+        return True
 
 
 __all__ = ["AuthService", "IntegrityError"]

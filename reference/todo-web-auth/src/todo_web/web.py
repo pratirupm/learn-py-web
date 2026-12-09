@@ -224,16 +224,7 @@ def signup_post() -> ResponseReturnValue:
     try:
         get_auth().create_user(form.email, form.password.get_secret_value())
     except IntegrityError:
-        return (
-            str(
-                signup_page(
-                    csrf_token(),
-                    errors={"email": "Could not create account."},
-                    email=form.email,
-                )
-            ),
-            422,
-        )
+        return redirect(url_for("web.login"), code=303)
 
     return redirect(url_for("web.login"), code=303)
 
@@ -261,6 +252,14 @@ def login_post() -> ResponseReturnValue:
             ),
             422,
         )
+
+    retry = get_limiter().retry_after(
+        f"login-ip:{client_ip()}",
+        settings.login_ip_limit,
+        settings.login_ip_window,
+    )
+    if retry:
+        raise RateLimited(retry)
 
     retry = get_limiter().retry_after(
         f"login:{client_ip()}:{form.email}",
@@ -387,7 +386,8 @@ def reset_post(token: str) -> ResponseReturnValue:
             422,
         )
 
-    get_auth().reset_password(reset, form.password.get_secret_value())
+    if not get_auth().reset_password(reset, form.password.get_secret_value()):
+        raise BadRequest("Invalid or expired reset link.")
     g.user = None
     g.session_token = None
     rotate_csrf("anon")

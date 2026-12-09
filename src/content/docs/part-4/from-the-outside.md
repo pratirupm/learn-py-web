@@ -23,12 +23,29 @@ and sends twenty writes at the same time.
 | WAL | SQLite's write-ahead log, which lets readers and a writer work together |
 | busy timeout | how long a writer waits for a lock before failing |
 
+## Add the HTTP client
+
+```console
+$ uv add --dev httpx
+$ touch tests/__init__.py
+```
+
+`httpx` is the client used for the socket tests. The empty `tests/__init__.py`
+makes `from .support import LiveServer` work inside the test package.
+
 ## A real server in the test
 
-The test helper uses Werkzeug's `make_server` on port 0. Port 0 asks the
-operating system for a free port; the test reads the actual number back.
+The helper uses Werkzeug's `make_server` on port 0. Port 0 asks the operating
+system for a free port; the test reads the actual number back.
 
 ```python title="tests/support.py"
+import threading
+import time
+
+import httpx
+from werkzeug.serving import make_server
+
+
 class LiveServer:
     def __init__(self, app) -> None:
         self.server = make_server("127.0.0.1", 0, app, threaded=True)
@@ -36,6 +53,39 @@ class LiveServer:
         self.thread.start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
         self._wait_until_ready()
+
+    def _wait_until_ready(self) -> None:
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                if httpx.get(f"{self.url}/health", timeout=0.2).status_code == 200:
+                    return
+            except httpx.HTTPError:
+                time.sleep(0.01)
+        raise RuntimeError("server did not become ready")
+
+    def client(self) -> httpx.Client:
+        return httpx.Client(base_url=self.url, follow_redirects=False, timeout=5)
+
+    def stop(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+```
+
+Add the fixture to `tests/conftest.py`:
+
+```python title="tests/conftest.py"
+import pytest
+
+from .support import LiveServer
+
+
+@pytest.fixture
+def live(app):
+    server = LiveServer(app)
+    yield server
+    server.stop()
 ```
 
 `threaded=True` lets the server handle concurrent requests. The readiness loop
@@ -48,6 +98,15 @@ A task created over the socket survives a restart. Twenty concurrent creates
 all succeed, and every title is in the list.
 
 ```python title="tests/test_e2e.py"
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+
+from todo_web import create_app
+
+from .support import LiveServer
+
+
 def test_data_survives_a_restart(live, app) -> None:
     settings = app.extensions["settings"]
 

@@ -11,6 +11,15 @@ We are not bolting a login box onto the old app. We are giving the data an
 owner. Once `todos.user_id` exists, authorization becomes a property of the
 query, not a check someone might forget.
 
+:::note
+The auth app uses the CSRF and rate-limit module that Part 7 explains. The tests
+obtain a token through the harness in [auth test harness](/learn-py-web/appendix/auth-test-harness/);
+copy its fixtures and helpers into `tests/conftest.py` before the first auth
+test. If you are typing every file in order, copy `security.py` from the
+reference app, or read the CSRF page now and return; the reference app keeps the
+final wiring.
+:::
+
 ## New words
 
 | Word | Meaning |
@@ -23,17 +32,76 @@ query, not a check someone might forget.
 | hash | a one-way fingerprint of data |
 | authorization | deciding what a signed-in user may touch |
 
-## A fresh database
+## A second project
 
-The auth app has a different schema from the single-user app. Use a separate
-file:
+Part 6 starts a second project. Copy the single-user project and add the
+authentication packages. The pages show the new modules and the parts of the
+existing files that change; the reference app is the full source of truth.
 
 ```console
-$ DATABASE_PATH=todos-auth.db uv run python -m todo_web
+$ cd ..
+$ cp -r todo-web todo-web-auth
+$ cd todo-web-auth
+$ mkdir -p tests
+$ touch tests/__init__.py
+$ uv add argon2-cffi "pydantic[email]" itsdangerous
 ```
 
-The single-user file stays as it is. A production migration would assign old
-rows to an account; the “Going deeper” section sketches it.
+The new project keeps the same package name, `todo_web`, so the imports in the
+pages still read the same. The tests use relative imports such as
+`from .conftest import signup`; the empty `tests/__init__.py` makes that work.
+
+The auth app factory wires the services together:
+
+```python title="src/todo_web/__init__.py"
+from argon2 import PasswordHasher
+from flask import Flask
+
+from . import errors, log, security
+from .auth import AuthService
+from .clock import Clock, SystemClock
+from .config import Settings
+from .db import Database
+from .mailer import ConsoleMailer, Mailer
+from .web import bp
+
+
+def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None,
+               hasher: PasswordHasher | None = None, clock: Clock | None = None) -> Flask:
+    current_settings = settings or Settings()
+    log.configure(current_settings)
+    current_clock = clock or SystemClock()
+    current_hasher = hasher or PasswordHasher()
+
+    app = Flask(__name__, static_folder="static", static_url_path="/static")
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+
+    database = Database(current_settings.database_path)
+    auth = AuthService(database, current_settings, current_hasher, current_clock)
+    app.extensions["db"] = database
+    app.extensions["auth"] = auth
+    app.extensions["limiter"] = security.RateLimiter(current_clock)
+    app.extensions["csrf"] = security.CSRF(
+        current_settings.secret_key.get_secret_value(),
+        current_settings.csrf_max_age,
+    )
+    app.extensions["mailer"] = mailer or ConsoleMailer(
+        enabled=current_settings.app_env != "production"
+    )
+    app.extensions["settings"] = current_settings
+
+    app.register_blueprint(bp)
+    security.register(app)
+    errors.register(app)
+    return app
+```
+
+The auth schema is not the single-user schema. Delete any old auth file and use
+a fresh one:
+
+```console
+$ rm -f todos-auth.db
+```
 
 ## The schema
 
@@ -68,6 +136,10 @@ also deletes its tasks, instead of leaving orphan rows.
 
 <!-- verify: auth:src/todo_web/models.py -->
 ```python title="src/todo_web/models.py"
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+...
+
 class User(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
 
@@ -96,6 +168,125 @@ The unique constraint is the real guard. Two requests can race between a
 `SELECT` and an `INSERT`; the database is the only place that can settle it.
 Catch the unique violation and return the same generic signup message.
 
+## The signup form
+
+The signup form has an email and a password. `EmailStr` validates the address;
+`SecretStr` masks the password in a `repr`:
+
+```python title="src/todo_web/forms.py"
+from pydantic import BaseModel, ConfigDict, EmailStr, SecretStr, field_validator
+
+from .domain import check_password
+
+
+class SignupForm(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    email: EmailStr
+    password: SecretStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return _normalize_email(value)
+
+    @field_validator("password")
+    @classmethod
+    def password_must_be_strong(cls, value: SecretStr) -> SecretStr:
+        check_password(value.get_secret_value())
+        return value
+```
+
+## The signup route
+
+The route parses the form, creates the user, and redirects to login. It uses the
+CSRF and rate-limit hooks from the security module; those are added in Part 7.
+
+```python title="src/todo_web/web.py"
+@bp.post("/signup")
+def signup_post() -> ResponseReturnValue:
+    ...
+    try:
+        form = SignupForm.model_validate(request.form.to_dict())
+    except ValidationError as exc:
+        return (
+            str(
+                signup_page(
+                    csrf_token(),
+                    errors=form_errors(exc),
+                    email=request.form.get("email", ""),
+                )
+            ),
+            422,
+        )
+
+    try:
+        get_auth().create_user(form.email, form.password.get_secret_value())
+    except IntegrityError:
+        return redirect(url_for("web.login"), code=303)
+
+    return redirect(url_for("web.login"), code=303)
+```
+
+## The auth service
+
+The route delegates to a service. The service hashes the password, inserts the
+row, and reads it back as a model:
+
+```python title="src/todo_web/auth.py"
+class AuthService:
+    ...
+    def create_user(self, email: str, password: str) -> User:
+        now = self.clock.now()
+        password_hash = self.hash_password(password)
+        user_id = self.db.queries.create_user(
+            email=email,
+            password_hash=password_hash,
+            created_at=now,
+        )
+        row = self.db.queries.user_by_id(user_id=user_id)
+        assert row is not None
+        return User.model_validate(row)
+```
+
+## The signup page
+
+<figure class="book-shot">
+<a href="/learn-py-web/images/auth-signup.png"><img src="/learn-py-web/images/auth-signup.png" alt="The signup page" loading="lazy"></a>
+<figcaption>The signup page uses the same Pico styles as the rest of the app.</figcaption>
+</figure>
+
+The route renders a component. The component takes the CSRF token, the field
+errors, and the email draft:
+
+```python title="src/todo_web/components/auth.py"
+from htpy import Element, article, button, form, h1, input, label, p
+
+from .layout import csrf_input, page
+
+
+def signup_page(token: str, errors: dict[str, str] | None = None, email: str = "") -> Element:
+    current_errors = errors or {}
+    return page(
+        "Sign up",
+        article[
+            h1["Sign up"],
+            form(action="/signup", method="post")[
+                csrf_input(token),
+                label(for_="email")["Email"],
+                input(type="email", id="email", name="email", value=email, required=True),
+                current_errors.get("email") and p(role="alert")[current_errors["email"]] or None,
+                label(for_="password")["Password"],
+                input(type="password", id="password", name="password", required=True),
+                button(type="submit")["Create account"],
+            ],
+        ],
+        token=token,
+    )
+```
+
+The real component adds `autocomplete`, a password error, and a login link.
+
 ## The user queries
 
 ```sql title="src/todo_web/sql/queries/users.sql"
@@ -110,7 +301,8 @@ and the hash is already a PHC string.
 ## The behavior
 
 A signup form creates a user with a normalized email and a hashed password. A
-second signup with the same email fails with a generic message.
+second signup with the same email redirects to the login page without creating
+another user, so the response does not reveal whether the account existed.
 
 ```python title="tests/test_auth.py"
 def test_signup_creates_a_hashed_user(client, db) -> None:
@@ -127,6 +319,12 @@ def test_signup_creates_a_hashed_user(client, db) -> None:
 Signup does not create a session. It redirects to the login form. Session
 creation arrives in two pages.
 
+Once the auth code is in place, start with a fresh database:
+
+```console
+$ DATABASE_PATH=todos-auth.db uv run python -m todo_web
+```
+
 ## If something went wrong
 
 **`FOREIGN KEY constraint failed`**: `PRAGMA foreign_keys=ON` is missing, or the
@@ -141,10 +339,22 @@ fresh `todos-auth.db`.
 **`ValidationError: value is not a valid email address`**: the form reached
 Pydantic with a malformed address. Re-render the form with `422`.
 
+## Going deeper
+
+<details>
+<summary>Migrating single-user rows</summary>
+
+A production migration would add a nullable `user_id`, create a legacy account,
+assign every existing row to it, then make the column `NOT NULL`. The order
+matters: add the column, backfill, then enforce. Never drop the old table in the
+same migration that introduces the new one.
+
+</details>
+
 ## Save this step
 
 ```console
-$ git add pyproject.toml uv.lock src/todo_web/models.py src/todo_web/forms.py src/todo_web/sql tests
+$ git add pyproject.toml uv.lock src/todo_web/models.py src/todo_web/forms.py src/todo_web/web.py src/todo_web/sql tests
 $ git commit -m "Add users and signup"
 ```
 

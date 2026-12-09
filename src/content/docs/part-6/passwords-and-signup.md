@@ -54,15 +54,17 @@ def password_must_be_strong(cls, value: SecretStr) -> SecretStr:
 
 <!-- verify: auth:src/todo_web/auth.py -->
 ```python title="src/todo_web/auth.py"
-def hash_password(self, password: str) -> str:
-    return self.hasher.hash(password)
+class AuthService:
+    ...
 
+    def hash_password(self, password: str) -> str:
+        return self.hasher.hash(password)
 
-def verify_password(self, password_hash: str, password: str) -> bool:
-    try:
-        return self.hasher.verify(password_hash, password)
-    except VerifyMismatchError, VerificationError, InvalidHashError:
-        return False
+    def verify_password(self, password_hash: str, password: str) -> bool:
+        try:
+            return self.hasher.verify(password_hash, password)
+        except VerifyMismatchError, VerificationError, InvalidHashError:
+            return False
 ```
 
 The hash starts with `$argon2id$` and records the parameters. Two hashes of the
@@ -76,9 +78,13 @@ password path in time. It is not a perfect timing defense, but it is better than
 returning immediately.
 
 ```python title="src/todo_web/auth.py"
-if user is None:
-    self.verify_password(self.dummy_hash, password)
-    return None
+class AuthService:
+    ...
+    def authenticate(self, email: str, password: str) -> User | None:
+        ...
+        if user is None:
+            self.verify_password(self.dummy_hash, password)
+            return None
 ```
 
 The response is the same generic `422` for both cases.
@@ -112,8 +118,9 @@ def test_argon2_prefix_and_unique_salts(client, db) -> None:
 ## Duplicate signup
 
 The unique constraint catches the race. The route catches `IntegrityError` and
-renders the same form with “Could not create account.” It does not say that the
-email exists, because that would turn signup into an account-enumeration tool.
+redirects to the login page, exactly as a new account does. It does not say that
+the email exists, because that would turn signup into an account-enumeration
+tool.
 
 ## If something went wrong
 

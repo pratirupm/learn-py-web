@@ -54,7 +54,7 @@ symbol, or leave it out.
 Run the tests:
 
 ```console
-$ uv run pytest
+$ uv run pytest tests/test_values.py
 2 passed in 0.01s
 ```
 
@@ -79,9 +79,10 @@ A function should be clear to call from a test. If a function needs a database, 
 request, or a running server, it is harder to test. The app pushes those
 dependencies to the edge and keeps the rules in small functions.
 
-`clean_title` is the next such rule:
+`clean_title` is a preview of the next such rule. In the scratch project, put it
+in `src/first_python/domain.py`:
 
-```python title="src/todo_web/domain.py"
+```python title="src/first_python/domain.py"
 def clean_title(raw: str) -> str:
     title = raw.strip()
 

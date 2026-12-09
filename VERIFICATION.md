@@ -28,8 +28,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-44 passed
-Required test coverage of 90% reached. Total coverage: 94.18%
+46 passed
+Required test coverage of 90% reached. Total coverage: 93.03%
 ```
 
 Authenticated (`reference/todo-web-auth/`):
@@ -39,8 +39,8 @@ $ uv format --check
 $ uv run ruff check
 $ uv check
 $ uv run pytest --cov --cov-fail-under=90
-60 passed
-Required test coverage of 90% reached. Total coverage: 93.38%
+68 passed
+Required test coverage of 90% reached. Total coverage: 92.99%
 ```
 
 ## Checkpoints
@@ -48,7 +48,7 @@ Required test coverage of 90% reached. Total coverage: 93.38%
 ```console
 $ bun run checkpoints
 28 prior-step probes, 28 checkpoint tests, and the full auth suite.
-auth/a08: ok — full authenticated app: 60 tests
+auth/a08: ok — full authenticated app: 68 tests
 All checkpointed behaviors fail on the previous checkpoint and pass on their own.
 ```
 
@@ -60,13 +60,13 @@ probes cover foundation `f01–f10`, single-user `01–09, 11, 12`, and auth
 
 ```console
 $ bun run lint
-50 pages checked: 0 error(s), 21 warning(s).
+50 pages checked: 0 error(s), 31 warning(s).
 
 $ bun run stats --strict
-50 pages, 20,341 prose words, 0 outside 300–2,000.
+50 pages, 21,388 prose words, 0 outside 300–2,000.
 
 $ bun run verify
-27 code block(s) checked: 0 problem(s).
+28 code block(s) checked: 0 problem(s).
 
 $ bun run concepts
 All concept occurrences are introduced by their page (10 pages).
@@ -75,7 +75,7 @@ $ bun run check
 Astro: 0 errors, 0 warnings, 0 hints
 ```
 
-The 21 lint warnings are advisory: code blocks followed directly by a heading,
+The 31 lint warnings are advisory: code blocks followed directly by a heading,
 and a few short console blocks. They do not fail the gate.
 
 ## Build and links
@@ -85,7 +85,7 @@ $ bun run build
 51 page(s) built
 
 $ bun run links
-All 3,305 internal links resolve.
+All 3,317 internal links resolve.
 ```
 
 ## Performance
@@ -97,7 +97,7 @@ $ uv run pytest tests/test_performance.py
 
 The index page with 1,000 tasks measured p50 81.83 ms and p95 92.94 ms in a
 local test-client run. The query-count test asserts two statements; the index
-test asserts `todos_done` is used. See `PERFORMANCE.md`.
+test asserts `todos_done` is used, and the auth test asserts the owner indexes. See `PERFORMANCE.md`.
 
 ## Visual and accessibility
 

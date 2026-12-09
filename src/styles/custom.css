@@ -115,15 +115,16 @@ samp {
 	mask-image: none;
 }
 
-/* Long code and terminal lines wrap on phones instead of being clipped. */
+/* Keep Python indentation intact on phones. The block scrolls, not the page. */
 @media (max-width: 640px) {
 	.expressive-code pre,
 	.sl-markdown-content pre {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
+		white-space: pre;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
 	}
 	.expressive-code .ec-line {
-		white-space: pre-wrap;
+		white-space: pre;
 	}
 }
 
@@ -237,4 +238,58 @@ samp {
 	.home-cards {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* Screenshots are framed evidence, not a white slab in dark mode. */
+.book-shot {
+	margin: 1.75rem 0;
+}
+
+.book-shot img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin-inline: auto;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.5rem;
+	background: var(--sl-color-bg-nav);
+}
+
+.book-shot figcaption {
+	margin-top: 0.55rem;
+	color: var(--sl-color-gray-3);
+	font-size: var(--sl-text-sm);
+	text-align: center;
+}
+
+.book-shot--phone img {
+	max-width: 24rem;
+}
+
+@media (max-width: 640px) {
+	header .site-title {
+		font-size: 0.9rem;
+	}
+}
+
+/* Tablet controls keep a 44px target, not only at phone width. */
+@media (max-width: 900px) {
+	.sl-menu-button,
+	.sl-search-button,
+	#starlight__sidebar summary,
+	#starlight__sidebar a {
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+
+/* The copy control should be as wide as it is tall. */
+.expressive-code .copy button {
+	min-width: 2.75rem;
+}
+
+/* The mobile search close control is the only visible exit. */
+dialog[aria-label="Search"] button[data-close-modal],
+dialog[aria-label="Search"] .pagefind-ui__search-clear {
+	color: var(--sl-color-text-accent);
 }

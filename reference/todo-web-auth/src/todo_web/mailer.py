@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from dataclasses import dataclass
 from threading import Lock
@@ -27,6 +28,9 @@ class ConsoleMailer:
 
     def send(self, to: str, subject: str, body: str) -> None:
         if not self.enabled:
+            logging.getLogger("todo_web").warning(
+                "mailer disabled; reset email not sent"
+            )
             return
         print(f"\n--- {subject} ---\nTo: {to}\n\n{body}\n", file=sys.stderr)
 

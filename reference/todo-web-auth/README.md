@@ -22,13 +22,15 @@ Environment:
 | `PORT` | `3000` | waitress port |
 | `SECRET_KEY` | development value | CSRF/session signing |
 | `BASE_URL` | `http://127.0.0.1:3000` | reset links |
-| `SECURE_COOKIES` | `false` | set true on HTTPS |
+| `SECURE_COOKIES` | `false` | must be true in production |
+| `TRUST_PROXY` | `false` | trust one X-Forwarded-For hop behind a proxy |
 | `LOG_LEVEL` | `INFO` | log level |
 | `LOG_FORMAT` | `text` | `text` or `json` |
-| `APP_ENV` | `development` | production suppresses reset-link logging |
+| `APP_ENV` | `development` | production disables the development console mailer |
 
-In production, `SECRET_KEY` must be at least 32 characters and
-`SECURE_COOKIES=true` should accompany an HTTPS `BASE_URL`.
+In production, `SECRET_KEY` must be a random value of at least 32 characters,
+`SECURE_COOKIES=true`, and `BASE_URL` must use HTTPS. Set `TRUST_PROXY=true` only
+behind a proxy that overwrites `X-Forwarded-For`.
 
 ## Test
 

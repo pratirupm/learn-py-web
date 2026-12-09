@@ -33,17 +33,78 @@ firewalls, and machines where `127.0.0.1` means something unusual.
 ## Add the dependencies
 
 ```console
-$ uv add flask pydantic-settings
+$ uv add flask pydantic-settings waitress
+$ uv add --dev pytest-cov ruff ty
 ```
 
 Flask brings the router, the request object, and the test client.
-`pydantic-settings` reads environment variables into a typed model.
+`pydantic-settings` reads environment variables into a typed model. Waitress is
+the production server used later; it is added now so the run command works.
+`pytest-cov` adds coverage, `ruff` is the linter, and `ty` is the type checker
+behind `uv check`.
+
+## The test fixtures
+
+The router test uses a `client` fixture. Add `tests/conftest.py`:
+
+```python title="tests/conftest.py"
+from pathlib import Path
+
+import pytest
+from pydantic import SecretStr
+
+from todo_web import create_app
+from todo_web.config import Settings
+from todo_web.db import Database
+
+
+@pytest.fixture
+def settings(tmp_path: Path) -> Settings:
+    return Settings(
+        _env_file=None,
+        database_path=tmp_path / "todos.db",
+        secret_key=SecretStr("test-secret"),
+        base_url="http://testserver",
+        secure_cookies=False,
+        app_env="development",
+    )
+
+
+@pytest.fixture
+def app(settings: Settings):
+    application = create_app(settings)
+    application.config.update(TESTING=True, PROPAGATE_EXCEPTIONS=False)
+    yield application
+    database: Database = application.extensions["db"]
+    database.close()
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+@pytest.fixture
+def db(app) -> Database:
+    return app.extensions["db"]
+```
+
+`tmp_path` is a pytest fixture that gives each test a fresh folder. The `app`
+fixture closes the database after the test. Each test gets its own app, so one
+test cannot see another test's rows.
 
 ## The settings
 
 `src/todo_web/config.py` defines the values the app needs at startup:
 
 ```python title="src/todo_web/config.py"
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -53,6 +114,7 @@ class Settings(BaseSettings):
     secure_cookies: bool = False
     port: int = 3000
     app_env: Literal["development", "production"] = "development"
+    ...
 ```
 
 `DATABASE_PATH`, `PORT`, and the rest can be set in the environment. A `.env`
@@ -80,8 +142,17 @@ object and returns a response without opening a port.
 `src/todo_web/__init__.py` builds the app:
 
 ```python title="src/todo_web/__init__.py"
+from flask import Flask
+
+from . import errors, log
+from .config import Settings
+from .db import Database
+from .web import bp
+
+
 def create_app(settings: Settings | None = None) -> Flask:
     current_settings = settings or Settings()
+    log.configure(current_settings)
 
     app = Flask(__name__, static_folder="static", static_url_path="/static")
     app.config["SETTINGS"] = current_settings
@@ -93,12 +164,66 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     app.register_blueprint(bp)
     errors.register(app)
+    log.install_request_logging(app)
 
     return app
 ```
 
 An app factory makes tests independent: each test builds a fresh app with a
 temporary database. The factory also keeps the production entry point small.
+
+## The glue
+
+The routes share a few small helpers. Put them near the top of `web.py`:
+
+```python title="src/todo_web/web.py"
+from __future__ import annotations
+
+import time
+from typing import cast
+
+from flask import Blueprint, current_app, redirect, request, url_for
+from flask.typing import ResponseReturnValue
+from pydantic import ValidationError
+
+from .components.todos import edit_page, index_page
+from .db import Database
+from .domain import TodoFilter
+from .errors import AppError, NotFound
+from .forms import TodoForm, TodoQuery, first_error
+from .models import Todo
+
+bp = Blueprint("web", __name__)
+
+
+def get_db() -> Database:
+    return cast(Database, current_app.extensions["db"])
+
+
+def _todos(done: int | None) -> list[Todo]:
+    return [Todo.model_validate(row) for row in get_db().queries.list_todos(done=done)]
+
+
+def _active_count() -> int:
+    return get_db().queries.count_todos(done=0)
+
+
+def _filter() -> tuple[TodoQuery | None, str | None]:
+    try:
+        return TodoQuery.model_validate(request.args.to_dict()), None
+    except ValidationError:
+        return None, "Invalid filter."
+```
+
+`first_error` lives in `forms.py`:
+
+```python title="src/todo_web/forms.py"
+def first_error(exc: ValidationError, field: str = "title") -> str:
+    return form_errors(exc).get(field, "Invalid value.")
+```
+
+These helpers are small on purpose: one place to read the database, one place to
+validate the filter, and one place to choose a form message.
 
 ## The route
 
@@ -128,6 +253,10 @@ def main() -> None:
     settings = Settings()
     app = create_app(settings)
     serve(app, host="127.0.0.1", port=settings.port, threads=4)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Start it:

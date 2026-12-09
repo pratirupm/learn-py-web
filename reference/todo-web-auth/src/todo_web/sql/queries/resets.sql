@@ -7,6 +7,16 @@ SELECT id, user_id, token_hash, created_at, expires_at, used_at
 FROM password_resets
 WHERE token_hash = :token_hash;
 
+-- :name consume_reset :affected
+UPDATE password_resets
+SET used_at = :used_at
+WHERE id = :reset_id AND used_at IS NULL;
+
+-- :name invalidate_user_resets :affected
+UPDATE password_resets
+SET used_at = :now
+WHERE user_id = :user_id AND used_at IS NULL;
+
 -- :name mark_reset_used :affected
 UPDATE password_resets
 SET used_at = :used_at

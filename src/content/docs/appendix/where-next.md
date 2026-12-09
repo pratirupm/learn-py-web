@@ -55,11 +55,17 @@ point, not a certificate.
 
 ## Read the code
 
-The reference apps are the source of truth:
+The author's reference apps are the source of truth. Clone the repository if
+you want that copy:
+
+```console
+$ git clone https://github.com/pratirupm/learn-py-web
+```
 
 - `reference/todo-web/` — the single-user app.
 - `reference/todo-web-auth/` — accounts and security.
 
+Your own projects are `todo-web/` and `todo-web-auth/` in the folder you made.
 Run their tests, change one behavior, and watch a test fail. That is the same
 loop the book used, now with your own question.
 

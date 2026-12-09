@@ -14,6 +14,7 @@ def test_dev_and_production_cookie_names(tmp_path) -> None:
         database_path=tmp_path / "prod.db",
         secret_key=SecretStr("x" * 40),
         secure_cookies=True,
+        base_url="https://example.com",
         app_env="production",
     )
 
@@ -32,6 +33,42 @@ def test_production_requires_a_strong_secret(tmp_path) -> None:
             database_path=tmp_path / "prod.db",
             secret_key=SecretStr("short"),
             secure_cookies=True,
+            app_env="production",
+        )
+
+
+def test_production_rejects_insecure_cookies(tmp_path) -> None:
+    with pytest.raises(ValidationError, match="SECURE_COOKIES"):
+        Settings(
+            _env_file=None,
+            database_path=tmp_path / "prod.db",
+            secret_key=SecretStr("x" * 40),
+            secure_cookies=False,
+            base_url="https://example.com",
+            app_env="production",
+        )
+
+
+def test_production_rejects_http_base_url(tmp_path) -> None:
+    with pytest.raises(ValidationError, match="BASE_URL"):
+        Settings(
+            _env_file=None,
+            database_path=tmp_path / "prod.db",
+            secret_key=SecretStr("x" * 40),
+            secure_cookies=True,
+            base_url="http://example.com",
+            app_env="production",
+        )
+
+
+def test_production_rejects_the_example_secret(tmp_path) -> None:
+    with pytest.raises(ValidationError, match="SECRET_KEY"):
+        Settings(
+            _env_file=None,
+            database_path=tmp_path / "prod.db",
+            secret_key=SecretStr("replace-with-a-long-random-value"),
+            secure_cookies=True,
+            base_url="https://example.com",
             app_env="production",
         )
 

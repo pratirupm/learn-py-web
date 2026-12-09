@@ -43,9 +43,9 @@ Import the names you use. Avoid `from first_python import *`; it hides where a
 name came from and makes a checker's job harder.
 
 Imports are absolute from the package name. A relative import such as
-`from .values import format_price` works inside the package, but it becomes
-harder to read when files move. The app uses absolute imports in application
-code and relative imports only inside a small package.
+`from .values import format_price` works inside the package. The app uses
+relative imports between its own modules, and tests use absolute imports from
+the package name so they can run from the project root.
 
 ## The behavior
 

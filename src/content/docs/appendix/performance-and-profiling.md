@@ -36,7 +36,27 @@ def record(conn, cursor, statement, parameters, context, executemany) -> None:
 ```
 
 A list page should use one query for the rows and one for the count. A query per
-row is the N+1 problem. The test asserts three or fewer statements.
+row is the N+1 problem. The test asserts three or fewer statements:
+
+```python title="tests/test_performance.py"
+from sqlalchemy import event
+
+
+def test_index_page_uses_few_queries(app, client) -> None:
+    engine = app.extensions["db"].engine
+    statements: list[str] = []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def record(conn, cursor, statement, parameters, context, executemany) -> None:
+        statements.append(statement)
+
+    try:
+        client.get("/")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert len(statements) <= 3, statements
+```
 
 ## Read the query plan
 

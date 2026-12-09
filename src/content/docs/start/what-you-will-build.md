@@ -17,11 +17,17 @@ There is no JavaScript. Every button is a form submission, every successful
 change ends in a redirect, and every page is rendered on the server. That makes
 the browser simple and the server honest: the state lives in one place.
 
-![The finished app on a desktop browser](/learn-py-web/images/todo-desktop.png)
+<figure class="book-shot">
+<a href="/learn-py-web/images/todo-desktop.png"><img src="/learn-py-web/images/todo-desktop.png" alt="The finished todo app on a desktop browser" loading="lazy"></a>
+<figcaption>The finished list, filters, and create form.</figcaption>
+</figure>
 
 On a narrow screen the same page reflows without horizontal scrolling.
 
-![The finished app at a phone width](/learn-py-web/images/todo-mobile.png)
+<figure class="book-shot book-shot--phone">
+<a href="/learn-py-web/images/todo-mobile.png"><img src="/learn-py-web/images/todo-mobile.png" alt="The finished todo app at a phone width" loading="lazy"></a>
+<figcaption>The same page at 390 pixels wide.</figcaption>
+</figure>
 
 ## The routes
 
@@ -58,8 +64,9 @@ On a narrow screen the same page reflows without horizontal scrolling.
 | Security | CSRF, CSP, rate limits, security headers |
 | Tests | unit, model, router, HTTP end-to-end, and security tests |
 
-Every dependency is introduced in the step that needs it. The book never asks
-you to add a package before its test exists.
+Every dependency is introduced when the step first needs it. Some pages add a
+package before the first test so the failure is a missing API, not a missing
+package; the test still comes before the implementation.
 
 ## What “finished” means
 

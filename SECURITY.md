@@ -44,8 +44,9 @@ certification.
   session hash or `anon`, constant-time compare, 2-hour max age.
 - Cookies: `HttpOnly`, `SameSite=Lax`, `Secure` in production; `__Host-` names
   when secure.
-- Rate limits: login 5/15 min per address and email; signup and forgot 5/hour;
-  reset 10/hour. `Retry-After` on 429.
+- Rate limits: login 5/15 min per address and email, plus 20/15 min per address
+  to cap unique-email attempts; signup and forgot 5/hour; reset 10/hour.
+  `Retry-After` on 429.
 - Authorization: every todo query includes the session user id; foreign and
   missing rows both return 404.
 - Headers: CSP, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, HSTS on HTTPS.
@@ -54,10 +55,13 @@ certification.
 
 ## Residual risks
 
-- Signup returns the same page for a new and a duplicate email, but a determined
-  attacker can still probe status and timing. Email verification is out of scope.
+- Signup returns the same `303 /login` for a new and a duplicate email, so the
+  status is uniform. Forgot-password timing can still differ because the
+  development mailer is synchronous; email verification remains out of scope.
 - Rate limits are per process and in memory. A multi-process deployment needs a
-  shared store.
+  shared store. Behind a proxy, set `TRUST_PROXY=true` only when the proxy
+  overwrites `X-Forwarded-For`; otherwise every client shares one rate-limit
+  key.
 - CSRF uses `SECRET_KEY`; rotating it invalidates outstanding tokens.
 - Reset tokens appear in URLs and may be recorded by an access log or proxy.
   Redact the path in production.

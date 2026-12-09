@@ -45,18 +45,21 @@ it has not expired. The unique hash prevents two identical tokens from existing.
 def create_reset(self, user_id: int) -> str:
     now = self.clock.now()
     token = self.new_token()
-    self.db.queries.create_reset(
-        user_id=user_id,
-        token_hash=self.token_hash(token),
-        created_at=now,
-        expires_at=now + self.settings.reset_ttl,
-    )
-    self.db.queries.delete_expired_resets(now=now)
+    with self.db.transaction():
+        self.db.queries.invalidate_user_resets(user_id=user_id, now=now)
+        self.db.queries.create_reset(
+            user_id=user_id,
+            token_hash=self.token_hash(token),
+            created_at=now,
+            expires_at=now + self.settings.reset_ttl,
+        )
+        self.db.queries.delete_expired_resets(now=now)
     return token
 ```
 
-The raw token goes in the email. The hash goes in the database. The token
-lifetime is one hour by default.
+The raw token goes in the email. The hash goes in the database. Issuing a new
+token invalidates older unused tokens for that user. The token lifetime is one
+hour by default.
 
 ## The forgot route
 
@@ -81,20 +84,29 @@ The GET checks the token before rendering the form. The POST checks it again,
 then validates the new password:
 
 ```python title="src/todo_web/web.py"
-reset = get_auth().reset_by_token(token)
-if reset is None:
-    raise BadRequest("Invalid or expired reset link.")
+@bp.post("/reset-password/<token>")
+def reset_post(token: str) -> ResponseReturnValue:
+    ...
+    reset = get_auth().reset_by_token(token)
+    if reset is None:
+        raise BadRequest("Invalid or expired reset link.")
 
-try:
-    form = ResetForm.model_validate(request.form.to_dict())
-except ValidationError as exc:
-    return str(reset_page(token, csrf_token(), errors=form_errors(exc))), 422
+    try:
+        form = ResetForm.model_validate(request.form.to_dict())
+    except ValidationError as exc:
+        return str(reset_page(token, csrf_token(), errors=form_errors(exc))), 422
 
-get_auth().reset_password(reset, form.password.get_secret_value())
+    if not get_auth().reset_password(reset, form.password.get_secret_value()):
+        raise BadRequest("Invalid or expired reset link.")
+    ...
+    response = redirect(url_for("web.login"), code=303)
+    clear_session_cookie(response)
+    return response
 ```
 
-`reset_password` updates the hash, marks the token used, and deletes every
-session for that user. If someone had a stolen session, the reset ends it.
+`reset_password` consumes the token, updates the hash, and deletes every
+session for that user inside one transaction. A second use finds the token
+consumed and returns `400`. If someone had a stolen session, the reset ends it.
 
 ## The behavior
 

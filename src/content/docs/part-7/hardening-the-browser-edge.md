@@ -93,13 +93,16 @@ client address and, for login, the normalized email. A blocked call raises
 
 | Action | Limit | Window |
 |---|---:|---|
-| Login | 5 | fifteen minutes |
+| Login (per email) | 5 | fifteen minutes |
+| Login (per address) | 20 | fifteen minutes |
 | Signup | 5 | one hour |
 | Forgot password | 5 | one hour |
 | Reset | 10 | one hour |
 
-The counters live in one process. A multi-process deployment needs a shared
-store; the security review names that as residual risk.
+The counters live in one process. The per-address login limit stops a stream of
+unique emails from turning the Argon2 cost into a denial-of-service lever. A
+multi-process deployment needs a shared store; the security review names that
+as residual risk.
 
 ## The behavior
 

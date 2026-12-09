@@ -34,7 +34,14 @@ export default defineConfig({
 				},
 				{
 					tag: 'meta',
-					attrs: { property: 'og:image', content: `${base}/og.png` },
+					attrs: { property: 'og:image', content: `https://pratirupm.github.io${base}/og.png` },
+				},
+				{
+					tag: 'meta',
+					attrs: {
+						property: 'og:image:alt',
+						content: 'Python Web with Tests: a terminal-native todo app book',
+					},
 				},
 				{
 					tag: 'meta',
@@ -46,7 +53,14 @@ export default defineConfig({
 				},
 				{
 					tag: 'meta',
-					attrs: { name: 'twitter:image', content: `${base}/og.png` },
+					attrs: { name: 'twitter:image', content: `https://pratirupm.github.io${base}/og.png` },
+				},
+				{
+					tag: 'meta',
+					attrs: {
+						name: 'twitter:image:alt',
+						content: 'Python Web with Tests: a terminal-native todo app book',
+					},
 				},
 				{
 					tag: 'link',

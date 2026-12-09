@@ -75,7 +75,8 @@ $ bun run checkpoints
 
 The runner builds small behavior snapshots, runs the newest test on the previous
 snapshot (it must fail), and runs it on its own snapshot (it must pass). The
-authenticated app's full suite is the final checkpoint.
+authenticated app's full suite is the final checkpoint. Steps 10 (the socket
+harness) and 13 (release) have no new API; they are not probed.
 
 ## License
 

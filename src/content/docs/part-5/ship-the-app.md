@@ -3,9 +3,9 @@ title: Ship the app
 description: Run the checks, start waitress, write the README, and mark the release.
 ---
 
-A working app on your machine is a good start. A shipped app has a repeatable
-check, a production server, a README someone else can follow, and a tag that
-marks the state. This page is short on new Python and long on evidence.
+A working app on your machine is a good start. This is a release step: it adds
+no new behavior. A shipped app has a repeatable check, a production server, a
+README someone else can follow, and a tag that marks the state. This page is short on new Python and long on evidence.
 
 ## New words
 
@@ -30,8 +30,8 @@ $ uv run pytest --cov --cov-fail-under=90
 $ uv audit
 ```
 
-The first prints nothing when the files are formatted. Ruff reports style and
-correctness issues. `uv check` runs ty over the package. Pytest runs the suite
+The first reports that the files are already formatted; uv 0.13 also prints a
+preview-command warning. Ruff reports style and correctness issues. `uv check` runs ty over the package. Pytest runs the suite
 with branch coverage and fails below 90 percent. `uv audit` checks the locked
 versions against known advisories.
 
@@ -39,8 +39,8 @@ A healthy run looks like this:
 
 ```console
 $ uv run pytest --cov --cov-fail-under=90
-44 passed
-Required test coverage of 90% reached. Total coverage: 94.18%
+46 passed
+Required test coverage of 90% reached. Total coverage: 93.03%
 ```
 
 The exact count and percentage will differ as the app grows. The point is that
@@ -61,6 +61,10 @@ def main() -> None:
     settings = Settings()
     app = create_app(settings)
     serve(app, host="127.0.0.1", port=settings.port, threads=4)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 Start it:

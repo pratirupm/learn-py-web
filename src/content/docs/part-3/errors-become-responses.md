@@ -26,11 +26,13 @@ class AppError(Exception):
     status_code = 500
     message = "Something went wrong."
 
-    def __init__(self, message: str | None = None, status_code: int | None = None) -> None:
-        if message is not None:
-            self.message = message
+    def __init__(
+        self, status_code: int | None = None, message: str | None = None
+    ) -> None:
         if status_code is not None:
             self.status_code = status_code
+        if message is not None:
+            self.message = message
         super().__init__(self.message)
 
 
@@ -42,26 +44,44 @@ class NotFound(AppError):
 The status and the public message live on the class. A caller raises
 `NotFound()` and the handler knows what to do.
 
+## The response helper
+
+```python title="src/todo_web/errors.py"
+def _response(status: int, message: str) -> tuple[Response, int]:
+    request_id = getattr(g, "request_id", None)
+    return (
+        Response(
+            str(error_page(status, message, request_id=request_id)),
+            status=status,
+            mimetype="text/html",
+        ),
+        status,
+    )
+```
+
+The module imports `g`, `Response`, and `error_page`; the helper adds the
+request id to the page, not to the status line.
+
 ## The handlers
 
 ```python title="src/todo_web/errors.py"
 @app.errorhandler(AppError)
-def handle_app_error(error: AppError) -> Response:
+def handle_app_error(error: AppError) -> tuple[Response, int]:
     return _response(error.status_code, error.message)
 
 
 @app.errorhandler(404)
-def handle_not_found(_error: Exception) -> Response:
+def handle_not_found(_error: Exception) -> tuple[Response, int]:
     return _response(404, "not found")
 
 
 @app.errorhandler(405)
-def handle_method_not_allowed(error: Exception) -> Response:
-    response = _response(405, "method not allowed")
+def handle_method_not_allowed(error: Exception) -> tuple[Response, int]:
+    response, status = _response(405, "method not allowed")
     valid_methods = getattr(error, "valid_methods", None)
     if valid_methods:
         response.headers["Allow"] = ", ".join(valid_methods)
-    return response
+    return response, status
 ```
 
 The app handler catches `NotFound` and any other `AppError`. The `404` handler

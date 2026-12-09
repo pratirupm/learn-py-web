@@ -1,6 +1,6 @@
 ---
 title: Collections
-description: Lists, tuples, dictionaries, and sets, and the summaries they make easy.
+description: Lists, tuples, dictionaries, and sets, and the summaries they make clear.
 ---
 
 A collection holds several values. Python has four everyday collections:

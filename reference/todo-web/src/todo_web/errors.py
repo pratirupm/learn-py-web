@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from flask import Flask, Response, g
+from sqlalchemy.exc import OperationalError
 
 from .components.layout import error_page
 
@@ -30,6 +31,10 @@ class AppError(Exception):
 class NotFound(AppError):
     status_code = 404
     message = "not found"
+
+
+def _extra() -> dict[str, object]:
+    return {"request_id": getattr(g, "request_id", None)}
 
 
 def _response(status: int, message: str) -> tuple[Response, int]:
@@ -60,14 +65,29 @@ def register(app: Flask) -> None:
         return _response(404, "not found")
 
     @app.errorhandler(405)
-    def handle_method_not_allowed(_error: Exception) -> tuple[Response, int]:
-        return _response(405, "method not allowed")
+    def handle_method_not_allowed(error: Exception) -> tuple[Response, int]:
+        response, status = _response(405, "method not allowed")
+        valid_methods = getattr(error, "valid_methods", None)
+        if valid_methods:
+            response.headers["Allow"] = ", ".join(valid_methods)
+        return response, status
 
     @app.errorhandler(413)
     def handle_too_large(_error: Exception) -> tuple[Response, int]:
         return _response(413, "Request is too large.")
 
+    @app.errorhandler(OperationalError)
+    def handle_database_busy(error: OperationalError) -> tuple[Response, int]:
+        message = str(error).lower()
+        if "locked" not in message and "busy" not in message:
+            log.error("database error", extra=_extra())
+            return _response(500, "Something went wrong.")
+        log.warning("database busy", extra=_extra())
+        response, status = _response(503, "The database is busy. Try again.")
+        response.headers["Retry-After"] = "1"
+        return response, status
+
     @app.errorhandler(500)
     def handle_server_error(_error: Exception) -> tuple[Response, int]:
-        log.exception("unhandled server error")
+        log.exception("unhandled server error", extra=_extra())
         return _response(500, "Something went wrong.")

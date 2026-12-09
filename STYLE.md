@@ -28,7 +28,8 @@ language is never assumed.
 
 ## Step anatomy
 
-Every teaching step follows the same shape:
+Most teaching steps follow the same shape. A setup, review, or release page may
+add no new behavior; it runs the existing suite instead.
 
 1. **Opening: 2–4 short paragraphs.** What we’re adding, why it matters.
 2. **New words.** A short table of the Python and web words this step

@@ -3,8 +3,9 @@ title: Make it usable
 description: Empty states, counts, filters, labels, and a page that works on a phone.
 ---
 
-The app works. Now make it feel finished. Usability is not a coat of paint on
-top; it is part of the behavior. A list with no tasks should say so. A filter
+The app works. Now make it feel finished. This page is a manual usability pass;
+the next page runs the suite. Usability is not a coat of paint on top; it is
+part of the behavior. A list with no tasks should say so. A filter
 should show which view is active. A form control should have a label. A phone
 should not need a horizontal scroll.
 
@@ -63,7 +64,7 @@ Every input has a label tied to its id:
 
 ```python title="src/todo_web/components/todos.py"
 label(for_="title")["New task"]
-input(type="text", id="title", name="title", required=True)
+input(type="text", id="title", name="title", required=True, autofocus=True)
 ```
 
 The `for_` becomes the HTML `for` attribute. The `id` and the `for` value match.

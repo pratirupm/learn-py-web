@@ -29,14 +29,31 @@ A page can be slow because it runs too many statements. The test listens to
 SQLAlchemy's `before_cursor_execute` event and records each statement:
 
 ```python title="tests/test_performance.py"
-@event.listens_for(engine, "before_cursor_execute")
-def record(conn, cursor, statement, parameters, context, executemany) -> None:
-    statements.append(statement)
+from sqlalchemy import event
+
+
+def test_index_page_uses_few_queries(app, client) -> None:
+    engine = app.extensions["db"].engine
+    statements: list[str] = []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def record(conn, cursor, statement, parameters, context, executemany) -> None:
+        statements.append(statement)
+
+    try:
+        response = client.get("/")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert response.status_code == 200
+    assert len(statements) <= 3, statements
 ```
 
 The index page needs one query for the list and one for the active count. It
 must not run a query per task. The test asserts three or fewer statements, which
-leaves room for a session lookup in the authenticated app.
+leaves room for a session lookup in the authenticated app. Run it with
+`uv run pytest tests/test_performance.py`; it passes when the page reads the
+rows and the count once.
 
 ## Use the index
 

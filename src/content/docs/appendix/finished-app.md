@@ -7,12 +7,16 @@ The finished app is a server-rendered todo list with accounts and security. It
 uses Flask, htpy, Pydantic, SQLAlchemy, PugSQL, SQLite, and Pico CSS. It works
 with JavaScript disabled.
 
-![The authenticated todo list](/learn-py-web/images/auth-index.png)
+<figure class="book-shot">
+<a href="/learn-py-web/images/auth-index.png"><img src="/learn-py-web/images/auth-index.png" alt="The authenticated todo list" loading="lazy"></a>
+<figcaption>The signed-in list. The header shows the account and a logout form.</figcaption>
+</figure>
 
 ## Run it
 
 ```console
-$ cd reference/todo-web-auth
+$ git clone https://github.com/pratirupm/learn-py-web
+$ cd learn-py-web/reference/todo-web-auth
 $ uv sync --locked
 $ DATABASE_PATH=todos-auth.db uv run python -m todo_web
 ```
@@ -55,6 +59,7 @@ The single-user app uses the same commands in `reference/todo-web`.
 src/todo_web/
     __init__.py       app factory
     __main__.py       waitress entry point
+    clock.py          injectable time source
     config.py         Pydantic settings
     domain.py         title and password rules
     models.py         Pydantic row models
@@ -63,6 +68,7 @@ src/todo_web/
     auth.py           passwords, sessions, reset tokens
     security.py       CSRF, rate limits, headers, current user
     mailer.py         console and recording mailers
+    log.py            text/JSON logging and request ids
     errors.py         AppError and handlers
     web.py            routes
     components/       htpy pages
@@ -76,7 +82,8 @@ src/todo_web/
 - A row becomes a frozen `Todo`; a form becomes a validated `TodoForm`.
 - A valid create redirects; an invalid one re-renders with `422`.
 - Toggle, delete, filter, and edit work; missing ids are `404`.
-- The app survives a restart and twenty concurrent writes.
+- The single-user app survives a restart and twenty concurrent writes; the
+  authenticated suite covers sessions, CSRF, rate limits, and ownership.
 - Signup normalizes email and hashes the password with Argon2id.
 - Duplicate signup, wrong login, and unknown email are generic.
 - Login sets an `HttpOnly` cookie and rotates the session.

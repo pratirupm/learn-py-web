@@ -76,6 +76,16 @@ ORDER BY id DESC;
 `IS NULL` makes one query serve all three filters: pass `None` for all, `0` for
 active, and `1` for done.
 
+The count query uses the same condition:
+
+<!-- verify: src/todo_web/sql/queries/todos.sql -->
+```sql title="src/todo_web/sql/queries/todos.sql"
+-- :name count_todos :scalar
+SELECT COUNT(*)
+FROM todos
+WHERE (:done IS NULL OR done = :done);
+```
+
 ## The database object
 
 `src/todo_web/db.py` owns the engine and the query module. The important parts:
@@ -95,11 +105,16 @@ class Database:
         module = pugsql.module(str(QUERY_DIR))
         module.setengine(self.engine)
         self.queries: Queries = cast(Queries, module)
+
+    def close(self) -> None:
+        self.engine.dispose()
 ```
 
 The engine is the pool of connections. `check_same_thread=False` lets the
 pool hand a connection to a request thread. The PRAGMA listener turns on foreign
 keys, WAL, and a five-second busy timeout. The schema runs once at startup.
+`initialize_schema`, `_configure_sqlite`, and `QUERY_DIR` are defined in the same
+file; the block above shows the parts that matter for the test.
 
 ## The behavior
 

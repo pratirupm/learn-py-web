@@ -68,8 +68,8 @@ def test_todos_compare_by_value() -> None:
 
 ## The behavior
 
-A todo keeps a title, a done flag, and a created timestamp. Add a test for the
-shape and the label:
+A todo keeps a title and a done flag. The created timestamp arrives with the
+Pydantic model in Part 2. Add a test for the shape and the label:
 
 ```python title="tests/test_models.py"
 def test_label_reflects_done() -> None:

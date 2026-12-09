@@ -28,12 +28,14 @@ def _task_item(todo: Todo) -> Element:
 
     return li[
         form(action=f"/todos/{todo.id}/toggle", method="post")[
-            button(type="submit")[toggle_label],
+            button(type="submit", aria_label=f"{toggle_label}: {todo.title}")[
+                toggle_label
+            ],
         ],
         title,
-        a(href=f"/todos/{todo.id}/edit")["Edit"],
+        a(href=f"/todos/{todo.id}/edit", aria_label=f"Edit: {todo.title}")["Edit"],
         form(action=f"/todos/{todo.id}/delete", method="post")[
-            button(type="submit")["Delete"],
+            button(type="submit", aria_label=f"Delete: {todo.title}")["Delete"],
         ],
     ]
 

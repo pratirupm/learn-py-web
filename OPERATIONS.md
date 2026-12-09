@@ -11,7 +11,8 @@ project, but the commands are real.
 | `PORT` | waitress port |
 | `SECRET_KEY` | signing key; at least 32 characters in production |
 | `BASE_URL` | public URL used in reset links |
-| `SECURE_COOKIES` | `true` when TLS terminates in front |
+| `SECURE_COOKIES` | `true` when TLS terminates in front; required in production |
+| `TRUST_PROXY` | `true` only behind a proxy that overwrites `X-Forwarded-For` |
 | `APP_ENV` | `development` or `production` |
 
 Set secrets in the service environment or a root-owned environment file. Do not
@@ -99,5 +100,5 @@ shared store. Do not run several writers against one SQLite file and hope.
 | `unable to open database file` | directory permissions and `DATABASE_PATH` |
 | `database is locked` | long transaction or too many writers |
 | secure cookie missing | `SECURE_COOKIES` with an HTTP URL |
-| HSTS on localhost | `BASE_URL` is HTTPS; use HTTP locally |
+| HSTS on localhost | `BASE_URL`/`SECURE_COOKIES` says HTTPS; use HTTP locally |
 | reset link points to localhost | `BASE_URL` is not the public URL |

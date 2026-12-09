@@ -77,11 +77,14 @@ def create() -> ResponseReturnValue:
     try:
         form = TodoForm.model_validate(request.form.to_dict())
     except ValidationError as exc:
+        query, _ = _filter()
+        current_filter = query.filter if query else TodoFilter.all
+        current_done = query.done if query else None
         return (
             str(
                 index_page(
-                    _todos(None),
-                    TodoFilter.all,
+                    _todos(current_done),
+                    current_filter,
                     _active_count(),
                     error=first_error(exc),
                     draft=request.form.get("title", ""),
@@ -99,8 +102,9 @@ def create() -> ResponseReturnValue:
 
 `model_validate` turns the form dictionary into a `TodoForm`. A `ValidationError`
 is caught at the boundary; the handler does not see it. `first_error` picks the
-title message. `url_for` builds the URL from the route name, so a path change
-does not break the redirect.
+title message. The current filter is read again, so an invalid create on the
+Active view re-renders the Active view. `url_for` builds the URL from the route
+name, so a path change does not break the redirect.
 
 ## Keeping the draft
 
@@ -125,8 +129,9 @@ same pattern handles any query string value that must be one of a small set.
 
 ## If something went wrong
 
-**`415 Unsupported Media Type`**: the form used JSON or another content type.
-Send a normal HTML form with `application/x-www-form-urlencoded`.
+**The form body is not parsed**: the form used JSON or another content type.
+Send a normal HTML form with `application/x-www-form-urlencoded`; a JSON body
+reaches validation with missing fields and returns `422`.
 
 **`400` instead of `422`**: the request never reached validation. Check the
 route and the filter.

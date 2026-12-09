@@ -5,7 +5,7 @@ description: The test loop, the Git loop, and how to read code, output, and erro
 
 The book has two kinds of steps. The First Python steps teach one language idea
 with a small program and a test. The app steps add one behavior to the todo app
-with a test. Both use the same loop.
+with a test. Most pages use the same loop.
 
 We describe the behavior, write a test for it, and run the test. The test fails.
 Then we write the smallest code that makes it pass, run the test again, clean up,
@@ -25,8 +25,9 @@ which helps when the language and the web are both new.
 6. **Clean up.** Rename, move, or simplify now that the behavior is protected.
 7. **Save the step.** Commit the working state in Git.
 
-Some steps skip the cleanup because there is nothing to clean. None skip the
-test.
+Most steps start with a failing test. A few setup, review, and release pages
+have no new behavior to test; they run the existing suite instead. That is the
+exception, not the rule.
 
 ## The Git loop
 

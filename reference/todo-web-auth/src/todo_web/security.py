@@ -30,7 +30,7 @@ log = logging.getLogger("todo_web")
 
 
 class RateLimiter:
-    """A tiny in-process fixed-window limiter."""
+    """A tiny in-process sliding-window limiter."""
 
     def __init__(self, clock: Clock) -> None:
         self.clock = clock
@@ -153,6 +153,10 @@ def login_required(
     return wrapped
 
 
+def _skip_security() -> bool:
+    return request.endpoint in {"web.health", "static"}
+
+
 def _load_user_and_csrf() -> None:
     settings = get_settings()
     auth = get_auth()
@@ -188,13 +192,15 @@ def _finish_response(response: Response) -> Response:
     response.headers["X-Request-ID"] = request_id
 
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Referrer-Policy"] = (
+        "no-referrer" if request.path.startswith("/reset-password/") else "same-origin"
+    )
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self'; img-src 'self' data:; "
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     )
-    if settings.secure_cookies:
+    if settings.secure_cookies or settings.base_url.startswith("https://"):
         response.headers["Strict-Transport-Security"] = (
             "max-age=31536000; includeSubDomains"
         )
@@ -214,18 +220,25 @@ def _finish_response(response: Response) -> Response:
             path="/",
         )
 
-    if getattr(g, "user", None) is None and request.cookies.get(
-        settings.session_cookie_name
+    if (
+        not _skip_security()
+        and getattr(g, "user", None) is None
+        and request.cookies.get(settings.session_cookie_name)
     ):
         clear_session_cookie(response)
 
     if not request.path.startswith("/static/"):
+        safe_path = (
+            "/reset-password/[redacted]"
+            if request.path.startswith("/reset-password/")
+            else request.path
+        )
         log.info(
             "request",
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.path,
+                "path": safe_path,
                 "status": response.status_code,
                 "duration_ms": round(
                     (
@@ -247,6 +260,11 @@ def register(app: Flask) -> None:
     def before_request() -> None:
         g.request_id = uuid.uuid4().hex[:12]
         g.request_started = time.perf_counter()
+        if _skip_security():
+            g.user = None
+            g.session_token = None
+            g.csrf_token = None
+            return
         _load_user_and_csrf()
 
     @app.after_request

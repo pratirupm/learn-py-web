@@ -48,6 +48,7 @@ def redact(record):
     for key in SENSITIVE:
         if key in record.getMessage().lower():
             record.msg = "[redacted]"
+            record.args = ()
     return True
 ```
 
@@ -92,7 +93,7 @@ have never restored is a hope.
 ## Health and readiness
 
 `GET /health` returns `ok`. A reverse proxy or container can poll it. The route
-does not touch the database; a deeper readiness check can query a trivial
+does not touch the database; a deeper readiness check can query a small
 `SELECT 1` if a deployment needs it.
 
 ## Permissions and secrets

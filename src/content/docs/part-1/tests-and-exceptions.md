@@ -67,8 +67,8 @@ def parse_id(raw: str) -> int:
 Run the tests:
 
 ```console
-$ uv run pytest
-3 passed in 0.01s
+$ uv run pytest tests/test_errors.py
+2 passed in 0.01s
 ```
 
 ## Reading a traceback
@@ -93,6 +93,8 @@ temporary database, a test client, and a fake clock.
 ```python title="tests/test_errors.py"
 import pytest
 
+from first_python.errors import parse_id
+
 
 @pytest.fixture
 def valid_id() -> int:
@@ -104,7 +106,7 @@ def test_fixture_value(valid_id: int) -> None:
 ```
 
 Fixtures keep tests short without hiding the setup. The name is the argument
-name; pytest finds it by name.
+name; pytest finds it by name. Run the file again; three tests pass.
 
 ## If something went wrong
 

@@ -83,7 +83,8 @@ inspecting a database and taking a backup.
 | `PORT` | the waitress port |
 | `SECRET_KEY` | the signing key for CSRF and settings |
 | `BASE_URL` | the public URL used in reset links |
-| `SECURE_COOKIES` | `true` on HTTPS |
+| `SECURE_COOKIES` | `true` on HTTPS; required in production |
+| `TRUST_PROXY` | `true` only behind a trusted proxy |
 | `APP_ENV` | `development` or `production` |
 | `LOG_LEVEL` | `INFO`, `WARNING`, or `ERROR` |
 | `LOG_FORMAT` | `text` or `json` |

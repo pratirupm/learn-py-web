@@ -56,6 +56,27 @@ def test_reset_lifecycle(db, settings, hasher, clock) -> None:
     assert service.reset_by_token(token) is None
 
 
+def test_new_reset_invalidates_old_tokens(db, settings, hasher, clock) -> None:
+    service = make_service(db, settings, hasher, clock)
+    user = service.create_user("ada@example.com", "correct horse battery staple")
+    first = service.create_reset(user.id)
+    second = service.create_reset(user.id)
+
+    assert service.reset_by_token(first) is None
+    assert service.reset_by_token(second) is not None
+
+
+def test_reset_is_consumed_once(db, settings, hasher, clock) -> None:
+    service = make_service(db, settings, hasher, clock)
+    user = service.create_user("ada@example.com", "correct horse battery staple")
+    token = service.create_reset(user.id)
+    reset = service.reset_by_token(token)
+    assert reset is not None
+
+    assert service.reset_password(reset, "a brand new passphrase") is True
+    assert service.reset_password(reset, "another brand new passphrase") is False
+
+
 def test_reset_expires(db, settings, hasher, clock) -> None:
     service = make_service(db, settings, hasher, clock)
     user = service.create_user("ada@example.com", "correct horse battery staple")

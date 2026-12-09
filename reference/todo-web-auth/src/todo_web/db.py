@@ -67,6 +67,10 @@ class Queries(Protocol):
 
     def reset_by_hash(self, token_hash: str) -> dict[str, Any] | None: ...
 
+    def consume_reset(self, reset_id: int, used_at: int) -> int: ...
+
+    def invalidate_user_resets(self, user_id: int, now: int) -> int: ...
+
     def mark_reset_used(self, reset_id: int, used_at: int) -> int: ...
 
     def delete_expired_resets(self, now: int) -> int: ...
@@ -108,7 +112,11 @@ class Database:
 
         module = pugsql.module(str(QUERY_DIR))
         module.setengine(self.engine)
+        self.module = module
         self.queries: Queries = cast(Queries, module)
+
+    def transaction(self):
+        return self.module.transaction()
 
     def close(self) -> None:
         self.engine.dispose()

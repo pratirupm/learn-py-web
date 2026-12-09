@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from htpy import Element, a, article, button, form, h1, input, label, p
+from htpy import Element, a, article, button, form, h1, input, label, p, small
 
 from .layout import csrf_input, page
 
@@ -42,6 +42,7 @@ def signup_page(
                     autocomplete="new-password",
                     required=True,
                 ),
+                small["At least 12 characters."],
                 _error(current_errors, "password"),
                 button(type="submit")["Create account"],
             ],
@@ -138,6 +139,7 @@ def reset_page(
                     autocomplete="new-password",
                     required=True,
                 ),
+                small["At least 12 characters."],
                 _error(current_errors, "password"),
                 button(type="submit")["Save new password"],
             ],

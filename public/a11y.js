@@ -93,9 +93,15 @@
 				);
 			}
 
+			const title = frame.querySelector('.header .title')?.textContent.trim();
 			frame
 				.querySelectorAll('button[title="Copy to clipboard"]')
-				.forEach((button) => button.setAttribute('aria-label', 'Copy code to clipboard'));
+				.forEach((button) =>
+					button.setAttribute(
+						'aria-label',
+						title ? `Copy ${title}` : 'Copy code to clipboard',
+					),
+				);
 		});
 	};
 
@@ -133,8 +139,18 @@
 				...dialog.querySelectorAll(
 					'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
 				),
-			].filter((element) => element.offsetParent !== null);
-			if (focusable.length === 0) return;
+			].filter((element) => {
+				if (element.offsetParent === null) return false;
+				if (element.hasAttribute('aria-hidden')) return false;
+				const style = getComputedStyle(element);
+				return style.visibility !== 'hidden' && style.opacity !== '0';
+			});
+			if (focusable.length === 0) {
+				event.preventDefault();
+				dialog.setAttribute('tabindex', '-1');
+				dialog.focus();
+				return;
+			}
 			const first = focusable[0];
 			const last = focusable[focusable.length - 1];
 			if (event.shiftKey && document.activeElement === first) {

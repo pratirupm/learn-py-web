@@ -3,7 +3,8 @@ title: A security review
 description: Map threats to controls, run the suite, audit dependencies, and write down what is out of scope.
 ---
 
-Security is not a feature you finish. It is a set of claims, each backed by a
+Security is not a feature you finish. This is a review step: it adds no new
+behavior. It turns the previous pages into a set of claims, each backed by a
 control and a test. This page turns the previous pages into a review you can run
 before calling the app done.
 
@@ -43,8 +44,8 @@ named manual review whose failure would be obvious:
 
 ```console
 $ uv run pytest --cov --cov-fail-under=90
-60 passed
-Required test coverage of 90% reached. Total coverage: 93.38%
+68 passed
+Required test coverage of 90% reached. Total coverage: 92.99%
 ```
 
 The exact counts grow as you add cases. The point is that security tests live
@@ -110,6 +111,24 @@ why the advisory does not apply. Do not ignore it silently.
 
 **A checklist item is “we will do it later”**: write the test now, even if it is
 marked with a reason. A later without a test becomes a never.
+
+## Write it down
+
+Create `SECURITY.md` with the threat model, the checklist, and the out-of-scope
+list. Keep it short; it is a map, not a novel:
+
+```markdown title="SECURITY.md"
+# Security
+
+## Assets
+Passwords, sessions, reset tokens, tasks, email addresses, and the signing key.
+
+## Controls
+Argon2id, hashed tokens, CSRF, rate limits, ownership in every query, headers.
+
+## Out of scope
+Email delivery, 2FA/OAuth, a compromised host, and a professional audit.
+```
 
 ## Save this step
 

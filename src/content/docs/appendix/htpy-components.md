@@ -50,8 +50,8 @@ from htpy import p
 print(p["<script>alert(1)</script>"])
 ```
 
-The output is `&lt;script&gt;alert(1)&lt;/script&gt;`. Do not pass `Markup` for
-user data. `Markup` is only for trusted HTML you generated yourself.
+The output is `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. Do not pass `Markup`
+for user data. `Markup` is only for trusted HTML you generated yourself.
 
 ## Conditions and loops
 

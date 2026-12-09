@@ -7,6 +7,90 @@ An auth test spends most of its lines on setup: sign up, log in, fetch a CSRF
 token, keep the cookie. A small harness moves that setup out of each test and
 keeps the assertion visible.
 
+## The fixtures
+
+The auth app's `tests/conftest.py` builds a fresh app with a fast hasher, a
+recording mailer, and a fake clock:
+
+```python title="tests/conftest.py"
+import pytest
+from argon2 import PasswordHasher
+from pydantic import SecretStr
+
+from todo_web import create_app
+from todo_web.config import Settings
+from todo_web.db import Database
+from todo_web.mailer import RecordingMailer
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.value = 1_700_000_000
+        self.mono = 0.0
+
+    def now(self) -> int:
+        return self.value
+
+    def monotonic(self) -> float:
+        return self.mono
+
+    def advance(self, seconds: int) -> None:
+        self.value += seconds
+        self.mono += seconds
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def hasher() -> PasswordHasher:
+    return PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
+
+
+@pytest.fixture
+def mailer() -> RecordingMailer:
+    return RecordingMailer()
+```
+
+```python title="tests/conftest.py"
+@pytest.fixture
+def settings(tmp_path) -> Settings:
+    return Settings(
+        _env_file=None,
+        database_path=tmp_path / "todos-auth.db",
+        secret_key=SecretStr("test-secret-key-with-enough-length"),
+        base_url="http://testserver",
+        secure_cookies=False,
+        app_env="development",
+    )
+
+
+@pytest.fixture
+def app(settings, clock, hasher, mailer):
+    application = create_app(settings, mailer=mailer, hasher=hasher, clock=clock)
+    application.config.update(TESTING=True, PROPAGATE_EXCEPTIONS=False)
+    yield application
+    database: Database = application.extensions["db"]
+    database.close()
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+@pytest.fixture
+def db(app) -> Database:
+    return app.extensions["db"]
+```
+
+Add an empty `tests/__init__.py` so the relative imports in the harness work.
+The `signup`, `login`, `auth_client`, `get_csrf`, and `post_form` helpers live
+beside these fixtures; they use the app's own pages to obtain the CSRF token,
+so the tests never hard-code a token.
+
 ## The helpers
 
 | Helper | Purpose |
@@ -39,7 +123,45 @@ class _CSRFExtractor(HTMLParser):
 ```
 
 The parser does not depend on attribute order. A regular expression would be
-shorter but more fragile.
+shorter but more fragile. The rest of the harness builds on it:
+
+```python title="tests/conftest.py"
+def csrf_token(html: str) -> str:
+    parser = _CSRFExtractor()
+    parser.feed(html)
+    assert parser.token, "csrf_token input not found"
+    return parser.token
+
+
+def get_csrf(client, path: str) -> str:
+    response = client.get(path)
+    assert response.status_code == 200
+    return csrf_token(response.text)
+
+
+def post_form(client, path: str, data: dict[str, str], page: str | None = None):
+    token = get_csrf(client, page or path)
+    return client.post(path, data={**data, "csrf_token": token})
+
+
+def signup(client, email="ada@example.com", password="correct horse battery staple"):
+    return post_form(client, "/signup", {"email": email, "password": password})
+
+
+def login(client, email="ada@example.com", password="correct horse battery staple"):
+    token = get_csrf(client, "/login")
+    return client.post(
+        "/login",
+        data={"email": email, "password": password, "csrf_token": token},
+    )
+
+
+def auth_client(client, email="ada@example.com"):
+    signup(client, email)
+    response = login(client, email)
+    assert response.status_code == 303
+    return client
+```
 
 ## A test with the harness
 

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     secret_key: SecretStr = SecretStr("dev-only-change-me")
     base_url: str = "http://127.0.0.1:3000"
     secure_cookies: bool = False
+    trust_proxy: bool = False
     port: int = 3000
     app_env: Literal["development", "production"] = "development"
     log_level: str = "INFO"
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
 
     login_limit: int = 5
     login_window: int = 900
+    login_ip_limit: int = 20
+    login_ip_window: int = 900
     signup_limit: int = 5
     signup_window: int = 3600
     forgot_limit: int = 5
@@ -53,10 +56,19 @@ class Settings(BaseSettings):
         return self.reset_minutes * 60
 
     @model_validator(mode="after")
-    def production_needs_a_strong_secret(self) -> Settings:
-        if (
-            self.app_env == "production"
-            and len(self.secret_key.get_secret_value()) < 32
-        ):
-            raise ValueError("SECRET_KEY must be at least 32 characters in production.")
+    def production_needs_a_safe_configuration(self) -> Settings:
+        if self.app_env != "production":
+            return self
+
+        secret = self.secret_key.get_secret_value()
+        placeholders = {"dev-only-change-me", "replace-with-a-long-random-value"}
+        if len(secret) < 32 or secret in placeholders:
+            raise ValueError(
+                "SECRET_KEY must be a random value of at least 32 characters "
+                "in production."
+            )
+        if not self.secure_cookies:
+            raise ValueError("SECURE_COOKIES must be true in production.")
+        if not self.base_url.startswith("https://"):
+            raise ValueError("BASE_URL must use https in production.")
         return self

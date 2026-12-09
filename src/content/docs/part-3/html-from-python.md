@@ -33,7 +33,7 @@ $ uv add htpy
 
 ```python title="src/todo_web/components/layout.py"
 def page(title: str, content: Node) -> Element:
-    return html[
+    return html(lang="en")[
         head[
             meta(charset="utf-8"),
             meta(name="viewport", content="width=device-width, initial-scale=1"),
@@ -98,8 +98,8 @@ from htpy import p
 print(p["<script>alert(1)</script>"])
 ```
 
-The output is `&lt;script&gt;alert(1)&lt;/script&gt;`. The browser shows the text
-instead of running it. The end-to-end test checks this exact behavior.
+The output is `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. The browser shows the
+text instead of running it. The end-to-end test checks this exact behavior.
 
 ## Static CSS
 

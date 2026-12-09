@@ -25,15 +25,18 @@ can reproduce the environment later.
 ## Create the project
 
 ```console
-$ uv init --package first-python
+$ uv init --package --vcs none --python 3.14 first-python
 $ cd first-python
+$ mkdir -p tests
 $ uv add --dev pytest
 ```
 
-`uv init --package` creates a `src/first_python/` package, a `pyproject.toml`,
-a `.python-version`, and `uv.lock`. `uv add --dev pytest` adds pytest to the
-development dependency group. Development dependencies are tools you need while
-building, not packages the app ships.
+`uv init --package --vcs none` creates a `src/first_python/` package, a
+`pyproject.toml`, a `.python-version`, and `uv.lock`. It does not create a Git
+repository, because we make one ourselves after the first working state.
+`mkdir -p tests` creates the test folder. `uv add --dev pytest` adds pytest to
+the development dependency group. Development dependencies are tools you need
+while building, not packages the app ships.
 
 Look at the files:
 
@@ -43,7 +46,7 @@ README.md  pyproject.toml  src  tests  uv.lock
 ```
 
 The package folder has an `__init__.py`. The `tests/` folder is where we put
-tests. uv created it for us.
+tests; we created it with `mkdir`.
 
 ## The behavior
 
@@ -130,7 +133,7 @@ does not start with `test_`. pytest collects only those names.
 
 ```console
 $ git init
-$ git add pyproject.toml uv.lock src tests
+$ git add .python-version pyproject.toml uv.lock src tests
 $ git commit -m "Add a greeting function"
 ```
 

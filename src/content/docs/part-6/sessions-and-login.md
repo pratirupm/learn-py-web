@@ -42,17 +42,19 @@ foreign key cascades when a user is deleted.
 
 <!-- verify: auth:src/todo_web/auth.py -->
 ```python title="src/todo_web/auth.py"
-def create_session(self, user_id: int) -> str:
-    now = self.clock.now()
-    token = self.new_token()
-    self.db.queries.create_session(
-        user_id=user_id,
-        token_hash=self.token_hash(token),
-        created_at=now,
-        expires_at=now + self.settings.session_ttl,
-    )
-    self.db.queries.delete_expired_sessions(now=now)
-    return token
+class AuthService:
+    ...
+    def create_session(self, user_id: int) -> str:
+        now = self.clock.now()
+        token = self.new_token()
+        self.db.queries.create_session(
+            user_id=user_id,
+            token_hash=self.token_hash(token),
+            created_at=now,
+            expires_at=now + self.settings.session_ttl,
+        )
+        self.db.queries.delete_expired_sessions(now=now)
+        return token
 ```
 
 `new_token` uses `secrets.token_urlsafe(32)`. The raw token goes to the cookie;
@@ -63,15 +65,22 @@ was not running.
 
 <!-- verify: auth:src/todo_web/auth.py -->
 ```python title="src/todo_web/auth.py"
-token_hash = self.token_hash(token)
-row = self.db.queries.session_by_hash(token_hash=token_hash)
-if row is None:
-    return None
+class AuthService:
+    ...
+    def session_user(self, token: str | None) -> User | None:
+        ...
+        token_hash = self.token_hash(token)
+        row = self.db.queries.session_by_hash(token_hash=token_hash)
+        if row is None:
+            return None
 
-session = Session.model_validate(row)
-if session.expires_at <= self.clock.now():
-    self.db.queries.delete_session(token_hash=token_hash)
-    return None
+        session = Session.model_validate(row)
+        if session.expires_at <= self.clock.now():
+            self.db.queries.delete_session(token_hash=token_hash)
+            return None
+
+        user_row = self.db.queries.user_by_id(user_id=session.user_id)
+        return User.model_validate(user_row) if user_row else None
 ```
 
 An expired session is deleted and treated as anonymous. The cookie is cleared by
@@ -96,21 +105,68 @@ top-level navigation but not on most cross-site form posts. `Secure` is on in
 production. In production the name becomes `__Host-session`, which requires
 `Secure`, `Path=/`, and no `Domain`.
 
+## The current user
+
+Two small helpers connect the session to the routes:
+
+```python title="src/todo_web/security.py"
+from functools import wraps
+from typing import Any
+
+from flask import g, redirect, url_for
+from flask.typing import ResponseReturnValue
+
+from .models import User
+
+
+def current_user() -> User | None:
+    return g.get("user")
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args: Any, **kwargs: Any) -> ResponseReturnValue:
+        if current_user() is None:
+            return redirect(url_for("web.login"), code=303)
+        return view(*args, **kwargs)
+
+    return wrapped
+```
+
+The `before_request` hook loads the cookie into `g.user`; a route uses
+`@login_required` to send an anonymous visitor to the login page.
+
 ## Login and rotation
+
+<figure class="book-shot">
+<a href="/learn-py-web/images/auth-login.png"><img src="/learn-py-web/images/auth-login.png" alt="The login page" loading="lazy"></a>
+<figcaption>The login page; the reset link is below the form.</figcaption>
+</figure>
 
 Login creates a fresh session and deletes any session token the request already
 carried. That makes session fixation impossible: the attacker cannot choose the
 token the server will trust after login.
 
 ```python title="src/todo_web/web.py"
-old_token = session_token()
-if old_token:
-    get_auth().delete_session(old_token)
+@bp.post("/login")
+def login_post() -> ResponseReturnValue:
+    ...
+    user = get_auth().authenticate(form.email, form.password.get_secret_value())
+    if user is None:
+        return str(login_page(csrf_token(), errors={"email": "Invalid email or password."}, email=form.email)), 422
 
-token = get_auth().create_session(user.id)
-g.user = user
-g.session_token = token
-rotate_csrf(get_auth().token_hash(token))
+    old_token = session_token()
+    if old_token:
+        get_auth().delete_session(old_token)
+
+    token = get_auth().create_session(user.id)
+    g.user = user
+    g.session_token = token
+    rotate_csrf(get_auth().token_hash(token))
+
+    response = redirect(url_for("web.index"), code=303)
+    set_session_cookie(response, token)
+    return response
 ```
 
 The CSRF token is bound to the new session hash, so it rotates at the same time.

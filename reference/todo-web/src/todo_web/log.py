@@ -72,6 +72,7 @@ def install_request_logging(app: Flask) -> None:
         response.headers["X-Request-ID"] = request_id
 
         if not request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
             log.info(
                 "request",
                 extra={

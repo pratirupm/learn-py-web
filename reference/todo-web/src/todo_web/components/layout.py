@@ -8,6 +8,7 @@ from htpy import (
     a,
     body,
     footer,
+    h1,
     head,
     header,
     html,
@@ -26,7 +27,7 @@ from ..domain import TodoFilter
 def page(title: str, content: Node) -> Element:
     """Wrap page content in the shared document shell."""
 
-    return html[
+    return html(lang="en")[
         head[
             meta(charset="utf-8"),
             meta(name="viewport", content="width=device-width, initial-scale=1"),
@@ -34,12 +35,11 @@ def page(title: str, content: Node) -> Element:
             link(rel="stylesheet", href="/static/pico.min.css"),
         ],
         body[
-            main(".container")[
-                header[nav[a(href="/")["Todo"],],],
-                content,
-                footer[
-                    p["A small todo app built with Flask, htpy, Pydantic, and SQLite."],
-                ],
+            a(".skip-link", href="#main")["Skip to content"],
+            header(".container")[nav(aria_label="Primary")[a(href="/")["Todo"]]],
+            main("#main.container", tabindex="-1")[content],
+            footer(".container")[
+                p["A small todo app built with Flask, htpy, Pydantic, and SQLite."],
             ],
         ],
     ]
@@ -48,7 +48,7 @@ def page(title: str, content: Node) -> Element:
 def error_page(status: int, message: str, request_id: str | None = None) -> Element:
     """A small, accessible error page."""
 
-    content: list[Element] = [p(role="alert")[message]]
+    content: list[Element] = [h1[f"Error {status}"], p(role="alert")[message]]
     if request_id:
         content.append(p[small[f"Request {request_id}"]])
     return page(f"Error {status}", content)
@@ -63,7 +63,7 @@ def filter_nav(current: TodoFilter) -> Element:
             aria_current="page" if current == value else None,
         )[label]
 
-    return nav[
+    return nav(aria_label="Filters")[
         item("All", TodoFilter.all),
         " · ",
         item("Active", TodoFilter.active),
