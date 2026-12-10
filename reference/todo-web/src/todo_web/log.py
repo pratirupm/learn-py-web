@@ -42,6 +42,12 @@ def configure(settings: Settings) -> None:
     root.setLevel(level)
 
 
+def _log_path(path: str) -> str:
+    if path.startswith("/reset-password/"):
+        return "/reset-password/[redacted]"
+    return path
+
+
 class RequestContextMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
@@ -61,7 +67,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 extra={
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": _log_path(request.url.path),
                 },
             )
             raise
@@ -72,7 +78,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": _log_path(request.url.path),
                 "status": response.status_code,
                 "duration_ms": duration,
             },

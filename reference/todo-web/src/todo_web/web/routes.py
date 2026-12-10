@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..errors import Conflict, InvalidInput, NotFound, Unauthorized
 from ..models import TaskFilter, User
-from ..queries import QUERIES
 from ..services import tasks as task_service
 from ..services.auth import AuthService
 from ..services.sessions import SessionService
@@ -509,10 +508,8 @@ async def reset_page(
     raw: str,
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    row = await QUERIES["reset_by_hash"].execute(
-        session, token_hash=__import__("hashlib").sha256(raw.encode()).hexdigest()
-    )
-    if row is None or row["used_at"] is not None or row["expires_at"] <= __import__("time").time():
+    auth: AuthService = request.app.state.auth
+    if not await auth.validate_reset(session, raw):
         return _html(
             error_page(
                 400,

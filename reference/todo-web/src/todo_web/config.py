@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,3 +24,15 @@ class Settings(BaseSettings):
     argon2_time_cost: int = 3
     argon2_memory_cost: int = 64 * 1024
     argon2_parallelism: int = 4
+
+    @model_validator(mode="after")
+    def production_requirements(self) -> "Settings":
+        if self.app_env != "production":
+            return self
+        if len(self.secret_key.get_secret_value()) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters in production.")
+        if not self.secure_cookies:
+            raise ValueError("SECURE_COOKIES must be true in production.")
+        if not self.base_url.startswith("https://"):
+            raise ValueError("BASE_URL must use https in production.")
+        return self

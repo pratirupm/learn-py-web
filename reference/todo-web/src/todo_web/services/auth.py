@@ -115,6 +115,12 @@ class AuthService:
         link = f"{self.settings.base_url.rstrip('/')}/reset-password/{raw}"
         self.mailer.send_password_reset(str(user.email), link)
 
+    async def validate_reset(self, session: AsyncSession, raw: str) -> bool:
+        row = await QUERIES["reset_by_hash"].execute(session, token_hash=hash_token(raw))
+        if row is None:
+            return False
+        return row["used_at"] is None and row["expires_at"] > int(time.time())
+
     async def reset_password(self, session: AsyncSession, *, raw: str, password: str) -> None:
         self.validate_password(password)
         row = await QUERIES["reset_by_hash"].execute(session, token_hash=hash_token(raw))

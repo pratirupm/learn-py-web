@@ -48,6 +48,12 @@ ok
 
 Caddy is the only public process. The app container has no host port.
 
+## Email
+
+The app ships a console mailer. In development it logs the reset link. In
+production it logs only that a reset was requested and does not send email.
+Configure a real provider before relying on password reset in production.
+
 ## Logs
 
 - Development: readable text on stderr.

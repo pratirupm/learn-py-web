@@ -67,6 +67,8 @@ risks it leaves open. It is a teaching document, not a certification.
 - No email verification, 2FA, OAuth, roles, account deletion, or professional
   audit.
 - SQLite backups are the operator's job; the scripts are a starting point.
+- The console mailer does not send email in production. Configure a provider
+  before relying on password reset.
 
 ## Out of scope
 

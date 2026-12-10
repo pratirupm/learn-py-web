@@ -121,8 +121,10 @@ async def test_create_and_list_tasks(db_session, user) -> None:
     assert [item.id for item in tasks] == [task.id]
 ```
 
-The `user` fixture arrives with accounts later. For now, notice the shape: the
-service takes an owner id, and the test checks the stored value.
+The test harness creates an owner and signs them up. The signup page arrives in
+Part 5; the fixture lets the data layer be tested now. The service takes an
+owner id, and the test checks the stored value. The harness is in
+`tests/conftest.py` in the reference app.
 
 Run the suite:
 

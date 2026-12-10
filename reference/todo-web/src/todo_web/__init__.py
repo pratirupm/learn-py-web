@@ -74,7 +74,7 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
     app.state.db = Database(current.database_path)
     app.state.csrf = CSRF(current.secret_key.get_secret_value())
     app.state.rate_limiter = RateLimiter()
-    app.state.mailer = mailer or ConsoleMailer()
+    app.state.mailer = mailer or ConsoleMailer(show_link=current.app_env != "production")
     app.state.auth = AuthService(current, cast(Mailer, app.state.mailer))
     app.state.sessions = SessionService(current)
     app.state.tokens = TokenService()
@@ -144,11 +144,18 @@ def create_app(settings: Settings | None = None, *, mailer: Mailer | None = None
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
+        codes = {
+            401: "unauthorized",
+            403: "forbidden",
+            404: "not_found",
+            422: "invalid_input",
+            429: "rate_limited",
+        }
         if _wants_json(request):
             return JSONResponse(
                 {
                     "error": {
-                        "code": "http_error",
+                        "code": codes.get(exc.status_code, "http_error"),
                         "message": str(exc.detail),
                     }
                 },

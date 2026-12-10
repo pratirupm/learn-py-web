@@ -55,7 +55,7 @@ That is the whole migration story.
 
 ```console
 $ uv run pytest
-55 passed
+60 passed
 ```
 
 ## Save this step

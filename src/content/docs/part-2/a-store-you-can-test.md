@@ -81,6 +81,20 @@ async def db_session(app) -> AsyncIterator[object]:
 The session is a real database session. The test closes it when the fixture
 ends. There is no mock database and no fake SQL.
 
+The harness also creates one owner:
+
+<!-- verify: tests/conftest.py -->
+```python title="tests/conftest.py"
+@pytest.fixture
+async def user(app, db_session) -> object:
+    return await app.state.auth.signup(
+        db_session, email="ada@example.com", password="correct horse battery staple"
+    )
+```
+
+The fixture calls the same signup service the UI will use. The service exists
+from the start; the signup page is built in Part 5.
+
 ## The behavior
 
 The service commits writes explicitly. A failed write rolls back, and the next
@@ -105,7 +119,7 @@ deleted by someone else even if they know the id.
 ```console
 $ uv run pytest
 .............................................................            [100%]
-55 passed
+60 passed
 ```
 
 The count will grow as the app grows. What matters is that every test starts

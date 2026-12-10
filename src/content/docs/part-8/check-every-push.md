@@ -73,8 +73,8 @@ All checks passed!
 $ uv run ty check
 All checks passed!
 $ uv run pytest --cov --cov-fail-under=90 -q
-55 passed
-Required test coverage of 90% reached. Total coverage: 91.13%
+60 passed
+Required test coverage of 90% reached. Total coverage: 91.16%
 ```
 
 The workflow is the same list. If it passes here, the runner has a real chance.

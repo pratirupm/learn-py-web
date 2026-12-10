@@ -68,6 +68,7 @@ $ podman build --format docker -f deploy/Containerfile -t localhost/todo-web:tes
 Successfully tagged localhost/todo-web:test
 $ podman volume create todo-test-data
 $ podman run --rm --volume todo-test-data:/data \
+    --env APP_ENV=development \
     --env SECRET_KEY=test-secret-key-at-least-32-bytes \
     --env BASE_URL=http://127.0.0.1:8080 \
     --env SECURE_COOKIES=false \
@@ -76,6 +77,7 @@ INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Create tasks.
 ...
 $ podman run -d --name todo-test -p 8080:8000 \
     --volume todo-test-data:/data \
+    --env APP_ENV=development \
     --env SECRET_KEY=test-secret-key-at-least-32-bytes \
     --env BASE_URL=http://127.0.0.1:8080 \
     --env SECURE_COOKIES=false \

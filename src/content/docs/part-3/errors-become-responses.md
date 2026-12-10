@@ -95,7 +95,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 extra={
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": _log_path(request.url.path),
                 },
             )
             raise
@@ -106,7 +106,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": _log_path(request.url.path),
                 "status": response.status_code,
                 "duration_ms": duration,
             },
@@ -115,7 +115,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 ```
 
 The middleware accepts a safe incoming id or generates one. It adds the header
-to the response and logs one structured line.
+to the response and logs one structured line. Reset paths are redacted before
+they reach the log.
 
 ## The test
 

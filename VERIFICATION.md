@@ -25,8 +25,8 @@ All checks passed!
 $ uv run ty check
 All checks passed!
 $ uv run pytest --cov --cov-fail-under=90
-55 passed
-Required test coverage of 90% reached. Total coverage: 91.13%
+60 passed
+Required test coverage of 90% reached. Total coverage: 91.16%
 $ uv audit
 Found no known vulnerabilities and no adverse project statuses in 50 packages
 ```
@@ -57,13 +57,13 @@ From the repository root:
 
 ```console
 $ bun run lint
-64 pages checked: 0 error(s), 42 warning(s)
+64 pages checked: 0 error(s), 41 warning(s)
 
 $ bun run stats --strict
-64 pages, 20,979 prose words, 0 outside 300–2,000.
+64 pages, 21,071 prose words, 0 outside 300–2,000.
 
 $ bun run verify
-83 code block(s) checked: 0 problem(s).
+84 code block(s) checked: 0 problem(s).
 
 $ bun run concepts
 All concept occurrences are introduced by their page.
@@ -85,6 +85,7 @@ $ podman build --format docker -f deploy/Containerfile -t localhost/todo-web:tes
 Successfully tagged localhost/todo-web:test
 $ podman run -d --name todo-test -p 8080:8000 \
     --volume todo-test-data:/data \
+    --env APP_ENV=development \
     --env SECRET_KEY=test-secret-key-at-least-32-bytes \
     --env BASE_URL=http://127.0.0.1:8080 \
     --env SECURE_COOKIES=false \

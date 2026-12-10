@@ -31,7 +31,7 @@ The database is ready. Now the app needs an HTTP front door.
     app.state.db = Database(current.database_path)
     app.state.csrf = CSRF(current.secret_key.get_secret_value())
     app.state.rate_limiter = RateLimiter()
-    app.state.mailer = mailer or ConsoleMailer()
+    app.state.mailer = mailer or ConsoleMailer(show_link=current.app_env != "production")
     app.state.auth = AuthService(current, cast(Mailer, app.state.mailer))
     app.state.sessions = SessionService(current)
     app.state.tokens = TokenService()

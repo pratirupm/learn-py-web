@@ -141,6 +141,9 @@ $ uv run pytest tests/test_web_tasks.py -q
 ..........                                                               [100%]
 ```
 
+The `auth_client` fixture logs the user in and keeps the session cookie. Part 5
+builds the login page; the harness lets the page be tested now.
+
 ## Save this step
 
 ```console

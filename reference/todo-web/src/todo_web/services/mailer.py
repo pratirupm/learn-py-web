@@ -13,8 +13,14 @@ class Mailer(Protocol):
 
 
 class ConsoleMailer:
+    def __init__(self, *, show_link: bool = True) -> None:
+        self.show_link = show_link
+
     def send_password_reset(self, to: str, link: str) -> None:
-        logger.info("password reset for %s: %s", to, link)
+        if self.show_link:
+            logger.info("password reset for %s: %s", to, link)
+        else:
+            logger.info("password reset requested")
 
 
 class FakeMailer:

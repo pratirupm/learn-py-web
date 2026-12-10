@@ -38,7 +38,7 @@ async def test_api_create_update_delete(api_client, db_session, user) -> None:
 async def test_api_requires_token(client) -> None:
     response = await client.get("/api/v1/tasks")
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "http_error"
+    assert response.json()["error"]["code"] == "unauthorized"
 
 
 async def test_api_rejects_missing_scope(app, client, db_session, user) -> None:
