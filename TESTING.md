@@ -61,6 +61,18 @@ process, so there is no port and no race with a server startup.
 - Cross-interface create/read in both directions.
 - Security headers, request ids, and the two-query index page.
 
+## Checkpoints
+
+The behavior snapshots live in `reference/checkpoints/`. Each snapshot has
+`src/checkpoint.py` and `tests/test_step.py`. The runner runs the new test with
+`PYTHONPATH` pointing at the previous snapshot (it must fail), then at its own
+snapshot (it must pass).
+
+```console
+$ bun run checkpoints
+11 checkpoint(s), 0 failure(s).
+```
+
 ## The live check
 
 The in-process client skips the network and the container entry point. The

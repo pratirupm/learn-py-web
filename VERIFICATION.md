@@ -78,6 +78,11 @@ $ bun run stats --strict
 $ bun run verify
 89 code block(s) checked: 0 problem(s).
 
+$ bun run checkpoints
+ok   p2-01-title: fails on p2-00-start, passes on itself
+...
+11 checkpoint(s), 0 failure(s).
+
 $ bun run concepts
 All concept occurrences are introduced by their page.
 
