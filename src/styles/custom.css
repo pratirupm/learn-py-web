@@ -143,6 +143,15 @@ samp {
 	color: #ffb3ad !important;
 }
 
+/* The menu toggle is a header icon, not a floating white badge. */
+.sl-menu-button,
+.sl-menu-button:has(~ :popover-open) {
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--sl-color-gray-1);
+	font-size: var(--sl-text-xl);
+}
+
 /* Comfortable touch targets on phones. */
 @media (max-width: 640px) {
 	header button,
