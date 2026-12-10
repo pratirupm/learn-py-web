@@ -74,5 +74,7 @@ cross-interface behavior.
 - The web and API cannot drift on business rules without failing a
   cross-interface test.
 - The app's production files are tested locally with Podman and Caddy.
-- Per-chapter code snapshots are still a future improvement; the current
-  verification checks the final reference app.
+- Behavior snapshots in `reference/checkpoints/` prove that each tested rule
+  fails on the previous state and passes on its own. Full app-source snapshots
+  for every chapter remain a future improvement; code quotes are checked against
+  the final reference app.
