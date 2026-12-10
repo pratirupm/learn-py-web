@@ -125,6 +125,12 @@ ok
 
 ## CI/CD
 
+The v2 branch was pushed and both workflows passed:
+
+- App checks: run 48464796747, success.
+- App image: run 48464797043, success (image pushed to GHCR).
+
+
 - `.github/workflows/app-checks.yml` runs format, ruff, ty, tests, coverage.
 - `.github/workflows/app-image.yml` builds with Podman and pushes to GHCR on
   main and tags.
