@@ -17,18 +17,14 @@ catches a missing lockfile and a path that only works on your machine.
 
 ## The workflow
 
-<!-- verify: repo:.github/workflows/app-checks.yml -->
+<!-- verify: deploy/github/app-checks.yml -->
 ```yaml title=".github/workflows/app-checks.yml"
 name: App checks
 
 on:
   push:
-    paths:
-      - "reference/todo-web/**"
-      - ".github/workflows/app-checks.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "reference/todo-web/**"
 
 permissions:
   contents: read
@@ -36,9 +32,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: reference/todo-web
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -56,6 +49,8 @@ jobs:
         run: uv run ty check
       - name: Tests
         run: uv run pytest --cov --cov-fail-under=90
+      - name: Audit
+        run: uv audit
 ```
 
 The workflow uses the same `uv` version as the app. `--locked` fails if the
@@ -65,19 +60,23 @@ coverage.
 ## Run it locally
 
 ```console
-$ cd reference/todo-web
+$ cd todo-web
 $ uv run ruff format --check
-48 files already formatted
+53 files already formatted
 $ uv run ruff check
 All checks passed!
 $ uv run ty check
 All checks passed!
 $ uv run pytest --cov --cov-fail-under=90 -q
-60 passed
-Required test coverage of 90% reached. Total coverage: 91.16%
+61 passed
+Required test coverage of 90% reached. Total coverage: 91.20%
 ```
 
 The workflow is the same list. If it passes here, the runner has a real chance.
+
+The book repository keeps the same steps in `.github/workflows/app-checks.yml`,
+with `working-directory: reference/todo-web` because the app lives under
+`reference/`. In your repository, the app is at the root.
 
 ## Why not only tests?
 
@@ -101,9 +100,7 @@ command locally, and fix the cause.
 
 If the check is flaky, fix the flake. Do not disable the job.
 
-A path filter keeps the job from running on documentation-only changes. That is a convenience, not a security boundary. If the app code is touched, the check runs.
-
-The workflow runs on pull requests and pushes. A pull request from a fork does not get repository secrets, which is why the check job needs none. The image and deploy jobs are separate and only run on the main branch or a tag.
+The workflow runs on pull requests and pushes. A pull request from a fork does not get repository secrets, which is why the check job needs none. The image and deploy examples are separate files; they are not part of this checks workflow.
 
 A green check is not a deploy. It only says the code passed the tests and the checks.
 

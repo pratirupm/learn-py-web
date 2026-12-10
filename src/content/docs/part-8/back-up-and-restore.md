@@ -100,6 +100,20 @@ read a task before you trust it.
 
 ## Schedule it
 
+Save the service and the timer as `deploy/todo-web-backup.service` and
+`deploy/todo-web-backup.timer`:
+
+<!-- verify: deploy/todo-web-backup.service -->
+```ini title="deploy/todo-web-backup.service"
+[Unit]
+Description=Back up the todo database
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/todo-web
+ExecStart=/srv/todo-web/backup.sh /srv/backups
+```
+
 <!-- verify: deploy/todo-web-backup.timer -->
 ```ini title="deploy/todo-web-backup.timer"
 [Unit]
@@ -113,14 +127,23 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-Install the service and timer in the deploy user's systemd directory, then
-enable the timer. Copy the backups off the host with `rsync` or your provider's
-snapshot tool. Keep more than one day.
+Install both files in the deploy user's systemd directory, then enable the
+timer:
+
+```console
+$ mkdir -p ~/.config/systemd/user
+$ cp deploy/todo-web-backup.service deploy/todo-web-backup.timer ~/.config/systemd/user/
+$ systemctl --user daemon-reload
+$ systemctl --user enable --now todo-web-backup.timer
+```
+
+Copy the backups off the host with `rsync` or your provider's snapshot tool.
+Keep more than one day.
 
 ## Save this step
 
 ```console
-$ git add deploy/backup.sh deploy/restore.sh deploy/todo-web-backup.timer
+$ git add deploy/backup.sh deploy/restore.sh deploy/todo-web-backup.service deploy/todo-web-backup.timer
 $ git commit -m "Add backup and restore drills"
 ```
 

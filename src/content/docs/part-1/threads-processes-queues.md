@@ -41,12 +41,15 @@ def test_counter_is_thread_safe() -> None:
     assert counter.value == 20_000
 ```
 
-Without a lock, `counter.value += 1` is three operations: read, add, write. A
-second thread can read the old value between them. The test would fail
-intermittently. The lock makes the read-add-write sequence one step.
+Without a lock, the counter does three steps: read, add, write. A second thread
+can read the old value between them. On a modern CPython build, `+= 1` is fast
+enough that the test can pass by luck. The example below makes the window
+visible with `sleep(0)`, which yields to the other thread. Remove the lock and
+run the test a few times; the total drops below 20,000.
 
 ```python title="src/first_python/concurrency.py"
 import threading
+import time
 
 
 class Counter:
@@ -57,8 +60,13 @@ class Counter:
     def add_many(self, count: int) -> None:
         for _ in range(count):
             with self._lock:
-                self.value += 1
+                current = self.value
+                time.sleep(0)
+                self.value = current + 1
 ```
+
+The lock makes the read, the yield, and the write one step. Without it, the
+second thread can read the same `current` value and overwrite the first write.
 
 Run the test a few times. It should stay at 20,000.
 

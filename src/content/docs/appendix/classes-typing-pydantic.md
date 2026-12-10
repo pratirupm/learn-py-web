@@ -10,7 +10,7 @@ three ideas, for different jobs.
 ## A plain class
 
 ```python
-class Todo:
+class Task:
     def __init__(self, title: str, done: bool = False) -> None:
         self.title = title
         self.done = done
@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class Todo:
+class Task:
     title: str
     done: bool = False
 ```
@@ -39,10 +39,11 @@ equal.
 from pydantic import BaseModel, ConfigDict
 
 
-class Todo(BaseModel):
+class Task(BaseModel):
     model_config = ConfigDict(frozen=True, extra="ignore")
 
     id: int
+    user_id: int
     title: str
     category: str = ""
     done: bool
@@ -52,8 +53,10 @@ class Todo(BaseModel):
 `model_validate` builds a model from a dictionary:
 
 ```python
-todo = Todo.model_validate({"id": 1, "title": "milk", "done": 0, "created_at": 1})
-assert todo.done is False
+task = Task.model_validate(
+    {"id": 1, "user_id": 1, "title": "milk", "done": 0, "created_at": 1}
+)
+assert task.done is False
 ```
 
 Pydantic converts `0`/`1` to a boolean. `extra="ignore"` lets a row carry an
@@ -65,7 +68,7 @@ extra column without failing. `frozen=True` makes the result read-only.
 from typing import Literal
 
 
-class TodoForm(BaseModel):
+class TaskForm(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     title: str
@@ -102,25 +105,83 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_path: Path = Path("todos.db")
-    port: int = 3000
+    port: int = 8000
 ```
 
 Environment variables override the defaults. `Settings()` validates at startup,
 so a bad port or a missing secret fails before the server listens.
 
-## Protocols
+## TypedDict for raw rows
 
-The query loader returns `Any`, so the boundary is typed by the models. The
-app describes the functions it uses with a `Protocol`:
+A database row is a mapping. A `TypedDict` names the columns without adding
+runtime validation:
 
 ```python
-class Queries(Protocol):
-    def create_todo(self, title: str, category: str, created_at: int) -> int: ...
-    def list_todos(self, done: int | None) -> Iterable[dict[str, Any]]: ...
+from typing import TypedDict
+
+
+class TaskRow(TypedDict):
+    id: int
+    user_id: int
+    title: str
+    category: str
+    done: int
+    created_at: int
 ```
 
-The module is cast to the protocol once. The type checker can then check every
-call.
+The query loader returns mappings. The service turns a `TaskRow` into a `Task`
+with `model_validate`.
+
+## Type aliases
+
+A `TypeAlias` gives a name to a type that is used in several places:
+
+```python
+from typing import TypeAlias
+
+TaskId: TypeAlias = int
+Scopes: TypeAlias = frozenset[str]
+```
+
+The alias is documentation and a checker aid. It does not create a new runtime
+type.
+
+## Generics
+
+A generic function keeps the type of its input:
+
+```python
+def first[T](items: list[T]) -> T:
+    return items[0]
+```
+
+`first([1, 2])` is an `int`; `first(["a"])` is a `str`. The square brackets after
+the function name declare the type parameter.
+
+## Callable types
+
+A `Callable` describes a function's parameters and return value:
+
+```python
+from collections.abc import Awaitable, Callable
+
+Handler = Callable[[str], Awaitable[str]]
+```
+
+The app uses `Callable` in the decorator chapter and in middleware signatures.
+
+## Protocols
+
+A `Protocol` describes the methods an object must provide. The mailer is the
+smallest example:
+
+```python
+class Mailer(Protocol):
+    def send_password_reset(self, to: str, link: str) -> None: ...
+```
+
+The console mailer and the fake mailer both satisfy it. The auth service depends
+on the protocol, not on a concrete provider.
 
 ## When to use which
 
@@ -128,7 +189,10 @@ call.
 |---|---|
 | a small value with no validation | dataclass |
 | untrusted form data | Pydantic model |
-| a database row | Pydantic model |
+| a database row | Pydantic model or `TypedDict` |
+| a name for a repeated type | `TypeAlias` |
+| a function signature | `Callable` |
+| a pluggable collaborator | `Protocol` |
 | environment settings | Pydantic settings |
 | a plain object with behavior | class |
 

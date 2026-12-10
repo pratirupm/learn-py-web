@@ -17,51 +17,14 @@ one by hand.
 | closure | a function that remembers a value from its enclosing scope |
 | context manager | an object with setup and cleanup around `with` |
 | protocol | the methods an object must provide |
-| `ParamSpec` | a type hint for the arguments a wrapper passes through |
-| `TypeVar` | a type hint for a value whose type stays consistent |
-
-## A timer decorator
-
-```python title="src/first_python/decorators.py"
-import time
-from collections.abc import Callable
-from functools import wraps
-from typing import ParamSpec, TypeVar
-
-P = ParamSpec("P")
-R = TypeVar("R")
-
-
-def timed(function: Callable[P, R]) -> Callable[P, R]:
-    @wraps(function)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        start = time.perf_counter()
-        result = function(*args, **kwargs)
-        elapsed = time.perf_counter() - start
-        print(f"{function.__name__}: {elapsed:.4f}s")
-        return result
-
-    return wrapper
-```
-
-`@wraps` copies the original name and docstring onto the wrapper. Without it,
-every decorated function would be named `wrapper`, and debugging would be
-harder.
-
-Use it:
-
-```python
-@timed
-def slow_add(a: int, b: int) -> int:
-    return a + b
-```
-
-The decorator runs once, when the function is defined. The wrapper runs every
-time the function is called.
+| type parameter | a name for a type inside a generic function or class |
 
 ## The behavior
 
-Add a test that the decorator returns the original result and keeps the name:
+The `timed` decorator prints how long a function took and returns the original
+result. It also keeps the function's name.
+
+Write the test in `tests/test_decorators.py`:
 
 ```python title="tests/test_decorators.py"
 from first_python.decorators import timed
@@ -78,12 +41,74 @@ def test_timed_returns_the_result(capsys) -> None:
     assert "add:" in capsys.readouterr().out
 ```
 
-Run the test. The printed line is captured; the return value is unchanged.
+Run it:
+
+```console
+$ uv run pytest tests/test_decorators.py
+...
+ModuleNotFoundError: No module named 'first_python.decorators'
+```
+
+The import fails because the module does not exist yet. That is the next small
+step.
+
+## Make it pass
+
+```python title="src/first_python/decorators.py"
+import time
+from collections.abc import Callable
+from functools import wraps
+
+
+def timed[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+    @wraps(function)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        start = time.perf_counter()
+        result = function(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"{function.__name__}: {elapsed:.4f}s")
+        return result
+
+    return wrapper
+```
+
+`def timed[**P, R]` declares two type parameters. `P` stands for the wrapped
+function's parameters and `R` for its return type. The decorator still works at
+runtime; the type parameters help the type checker.
+
+`@wraps` copies the original name and docstring onto the wrapper. Without it,
+every decorated function would be named `wrapper`, and debugging would be
+harder.
+
+The decorator runs once, when the function is defined. The wrapper runs every
+time the function is called. Run the test again; it passes.
 
 ## A context manager
 
 A context manager has `__enter__` and `__exit__`. The `with` statement calls
-them around the block.
+them around the block. Write the test first:
+
+```python title="tests/test_contexts.py"
+import pytest
+
+from first_python.contexts import Connection
+
+
+def test_connection_closes_after_the_block() -> None:
+    with Connection() as connection:
+        assert connection.open
+    assert not connection.open
+
+
+def test_connection_closes_after_an_error() -> None:
+    connection = Connection()
+    with pytest.raises(RuntimeError):
+        with connection:
+            raise RuntimeError("boom")
+    assert not connection.open
+```
+
+The import fails until `contexts.py` exists. Make it pass:
 
 ```python title="src/first_python/contexts.py"
 class Connection:
@@ -96,12 +121,6 @@ class Connection:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.open = False
-```
-
-```python
-with Connection() as connection:
-    assert connection.open
-assert not connection.open
 ```
 
 The `__exit__` method runs even when the block raises. That is why files and
@@ -127,9 +146,9 @@ runs on success and on failure.
 
 ## Where the app uses this
 
-FastAPI’s `@router.get("/")` is a decorator that registers a function. SQLAlchemy’s
-`transaction()` is a context manager that commits on success and rolls back on
-an exception. The book uses both without hiding the mechanics.
+FastAPI’s `@router.get("/")` is a decorator that registers a function.
+SQLAlchemy’s `begin()` is a context manager that commits on success and rolls
+back on an exception. The book uses both without hiding the mechanics.
 
 ## If something went wrong
 

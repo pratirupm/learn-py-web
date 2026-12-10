@@ -16,7 +16,9 @@ $ curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 Close the terminal and open a new one so the `uv` command is on your path. On
-Windows, use the PowerShell installer from the uv documentation.
+Windows, use the PowerShell installer from the uv documentation, then work
+inside WSL 2. The commands in this book assume a Unix shell; WSL gives you one
+without changing the rest of the instructions.
 
 ## Check the tools
 
@@ -89,8 +91,10 @@ $ uv add --dev pytest
 $ uv run pytest
 ```
 
-`uv init` creates the folder and the package. `uv add` records a dependency and
-writes the lockfile. `uv run` runs a command inside the project's environment. You never
-activate a virtual environment by hand.
+`uv init` creates the folder and the package. `--vcs none` skips the Git
+repository and the generated `.gitignore`; the next page writes the ignore file
+before the first commit. `uv add` records a dependency and writes the lockfile.
+`uv run` runs a command inside the project's environment. You never activate a
+virtual environment by hand.
 
 Next: [write the first failing test](/learn-py-web/part-1/a-program-you-can-run/).

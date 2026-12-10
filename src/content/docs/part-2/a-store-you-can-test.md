@@ -119,7 +119,7 @@ deleted by someone else even if they know the id.
 ```console
 $ uv run pytest
 .............................................................            [100%]
-60 passed
+61 passed
 ```
 
 The count will grow as the app grows. What matters is that every test starts

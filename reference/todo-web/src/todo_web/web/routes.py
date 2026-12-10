@@ -368,6 +368,18 @@ async def signup(
 ) -> Response:
     if not _csrf_ok(request, csrf_token):
         return _bad_csrf(request)
+    limiter = request.app.state.rate_limiter
+    key = f"signup:{request.client.host if request.client else 'unknown'}"
+    if not limiter.allow(key, 5, 60):
+        return _html(
+            error_page(
+                429,
+                "Too many signup attempts. Wait a minute and try again.",
+                request.state.request_id,
+                token=request.state.csrf_token,
+            ),
+            429,
+        )
     auth: AuthService = request.app.state.auth
     try:
         form = SignupForm(email=email, password=password)
@@ -543,17 +555,14 @@ async def reset_password(
     try:
         await auth.reset_password(session, raw=raw, password=form.password.get_secret_value())
     except (InvalidInput, Unauthorized) as exc:
-        message = (
-            exc.errors.get("password", "Choose a valid password.")
-            if isinstance(exc, InvalidInput)
-            else str(exc)
-        )
+        if isinstance(exc, InvalidInput):
+            message = exc.errors.get("password", "Choose a valid password.")
+            status_code = 422
+        else:
+            message = str(exc)
+            status_code = 400
         return _html(
-            auth_pages.reset_page(
-                raw,
-                request.state.csrf_token,
-                {"password": message} if isinstance(exc, InvalidInput) else {},
-            ),
-            400 if isinstance(exc, Unauthorized) else 422,
+            auth_pages.reset_page(raw, request.state.csrf_token, {"password": message}),
+            status_code,
         )
     return RedirectResponse("/login?notice=reset", status_code=303)

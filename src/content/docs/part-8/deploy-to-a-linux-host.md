@@ -92,6 +92,8 @@ Caddy obtains the certificate. The app trusts the proxy headers because
 
 ## Start at boot
 
+Save this unit as `deploy/todo-web.service` in the project:
+
 <!-- verify: deploy/todo-web.service -->
 ```ini title="deploy/todo-web.service"
 [Unit]
@@ -126,6 +128,7 @@ $ sudo loginctl enable-linger deploy
 ## Save this step
 
 ```console
+$ git add deploy/todo-web.service
 $ git tag deploy-v1
 $ git push origin deploy-v1
 ```

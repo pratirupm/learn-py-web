@@ -137,4 +137,12 @@ and see the plan. Pydantic still gives the model validation and type hints.
 If a project has hundreds of related tables, an ORM may save time. Here the
 queries are small and the SQL is the lesson.
 
+## Why htpy instead of Jinja
+
+A Jinja template is a string with a second syntax. htpy keeps HTML in Python:
+the type checker can see it, a test can call it, and the same component can
+render a full page or a fragment. Jinja is a good choice when a team already
+has templates or designers edit them; the service layer stays the same either
+way.
+
 Next: [a store you can test](/learn-py-web/part-2/a-store-you-can-test/).

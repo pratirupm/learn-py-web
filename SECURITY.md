@@ -46,7 +46,8 @@ risks it leaves open. It is a teaching document, not a certification.
   (`todos:read`, `todos:write`), expiry, revocation.
 - Authorization: every task query includes the owner id; missing and foreign
   rows both return 404.
-- Rate limits: login 5/minute per address, forgot 3/minute per address.
+- Rate limits: login and signup 5/minute per address, forgot 3/minute per
+  address.
 - Headers: CSP with `script-src 'self'`, `nosniff`, `Referrer-Policy`,
   `X-Frame-Options`, HSTS in production.
 - Error messages are generic; 500s carry a request id and a log line.
@@ -86,7 +87,7 @@ scale, and a professional security audit.
 - [ ] API tokens are hashed, scoped, and revocable.
 - [ ] Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` in production.
 - [ ] Login rotates the session; logout and reset delete sessions.
-- [ ] Login and forgot-password are rate limited.
+- [ ] Login, signup, and forgot-password are rate limited.
 - [ ] All SQL values are bound.
 - [ ] Components escape user text.
 - [ ] CSP, nosniff, frame-ancestors, and Referrer-Policy are present.
