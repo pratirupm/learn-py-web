@@ -12,6 +12,8 @@ localhost {
 
 	log {
 		output stdout
-		format json
+		format filter {
+			request>uri regexp "^/reset-password/[^?]+" "/reset-password/[redacted]"
+		}
 	}
 }

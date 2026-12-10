@@ -83,7 +83,9 @@ is harmless; on Fedora it is what lets Caddy read the file.
 
 	log {
 		output stdout
-		format json
+		format filter {
+			request>uri regexp "^/reset-password/[^?]+" "/reset-password/[redacted]"
+		}
 	}
 }
 ```
@@ -91,6 +93,9 @@ is harmless; on Fedora it is what lets Caddy read the file.
 For a real domain, Caddy obtains and renews a certificate automatically. For
 `localhost`, Caddy uses its internal CA, so local HTTPS works without a public
 certificate.
+
+The log filter replaces the reset token in `/reset-password/<token>` before the
+URI is written. The app redacts the same path; the proxy and the app agree.
 
 ## Run it
 
