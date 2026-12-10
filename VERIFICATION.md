@@ -73,7 +73,7 @@ $ bun run lint
 64 pages checked: 0 error(s), 40 warning(s)
 
 $ bun run stats --strict
-64 pages, 21,602 prose words, 0 outside 300–2,000.
+64 pages, 21,628 prose words, 0 outside 300–2,000.
 
 $ bun run verify
 89 code block(s) checked: 0 problem(s).
@@ -93,7 +93,7 @@ $ bun run links
 All 5069 internal links resolve.
 ```
 
-The 42 lint warnings are the existing code-followup notes and a few long code
+The 40 lint warnings are the existing code-followup notes and a few long code
 blocks. They are not errors.
 
 ## Container
