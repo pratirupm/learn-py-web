@@ -73,6 +73,11 @@ $ bun run checkpoints
 11 checkpoint(s), 0 failure(s).
 ```
 
+The page-to-snapshot mapping lives in
+`reference/checkpoints/source/map.json`. `scripts/verify.ts` reads each page's
+source snapshot, not the final app. Running `bun run source-checkpoints` fails
+if a snapshot is missing or stale.
+
 ## The live check
 
 The in-process client skips the network and the container entry point. The

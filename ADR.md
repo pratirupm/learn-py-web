@@ -75,6 +75,6 @@ cross-interface behavior.
   cross-interface test.
 - The app's production files are tested locally with Podman and Caddy.
 - Behavior snapshots in `reference/checkpoints/` prove that each tested rule
-  fails on the previous state and passes on its own. Full app-source snapshots
-  for every chapter remain a future improvement; code quotes are checked against
-  the final reference app.
+  fails on the previous state and passes on its own. Per-page app-source
+  snapshots in `reference/checkpoints/source/` are what `verify.ts` checks
+  code quotes against.

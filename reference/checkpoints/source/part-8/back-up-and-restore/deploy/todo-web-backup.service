@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the todo database
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/todo-web
+ExecStart=/srv/todo-web/backup.sh /srv/backups

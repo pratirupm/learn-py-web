@@ -14,14 +14,16 @@
     "verify": "bun scripts/verify.ts",
     "concepts": "bun scripts/concepts.ts",
     "app:check": "cd reference/todo-web && uv sync --locked && uv run ruff format --check && uv run ruff check && uv run ty check && uv run pytest --cov --cov-fail-under=90 && uv audit",
-    "check": "astro check && bun run lint && bun run verify && bun run checkpoints && bun run concepts && bun run stats --strict",
+    "check": "astro check && bun run lint && bun run source-checkpoints && bun run verify && bun run checkpoints && bun run concepts && bun run stats --strict",
     "app:image": "cd reference/todo-web && podman build --format docker -f deploy/Containerfile -t localhost/todo-web:test .",
     "app:compose": "cd reference/todo-web/deploy && podman-compose -f compose.yaml up -d",
     "app:container-check": "bash scripts/app-container-check.sh",
     "app:migrate-check": "bash scripts/app-migrate-check.sh",
     "app:backup-check": "bash scripts/app-backup-check.sh",
     "app:compose-check": "bash scripts/app-compose-check.sh",
-    "checkpoints": "uv run --project reference/todo-web python scripts/checkpoints.py"
+    "checkpoints": "uv run --project reference/todo-web python scripts/checkpoints.py",
+    "source-checkpoints:build": "python3 scripts/build_source_checkpoints.py",
+    "source-checkpoints": "python3 scripts/build_source_checkpoints.py --check"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",

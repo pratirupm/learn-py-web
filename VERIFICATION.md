@@ -75,6 +75,9 @@ $ bun run lint
 $ bun run stats --strict
 64 pages, 21,628 prose words, 0 outside 300–2,000.
 
+$ bun run source-checkpoints
+31 source snapshot(s), 0 problem(s).
+
 $ bun run verify
 89 code block(s) checked: 0 problem(s).
 

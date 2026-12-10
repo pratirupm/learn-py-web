@@ -1,0 +1,40 @@
+name: todo-web
+
+services:
+  app:
+    image: ${TODO_IMAGE:-localhost/todo-web:latest}
+    build:
+      context: ..
+      dockerfile: deploy/Containerfile
+    env_file: .env
+    volumes:
+      - todo-data:/data
+    restart: unless-stopped
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: docker.io/library/caddy:2
+    depends_on:
+      - app
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  todo-data:
+  caddy-data:
+  caddy-config:
