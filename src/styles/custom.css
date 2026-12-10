@@ -145,7 +145,6 @@ samp {
 
 /* Comfortable touch targets on phones. */
 @media (max-width: 640px) {
-	.sl-menu-button,
 	header button,
 	header a[role='button'],
 	.sl-link-button {
@@ -274,7 +273,11 @@ samp {
 
 /* Tablet controls keep a 44px target, not only at phone width. */
 @media (max-width: 900px) {
-	.sl-menu-button,
+	:root {
+		/* Starlight centers the menu toggle from this size, so grow both together. */
+		--sl-menu-button-size: 2.75rem;
+	}
+
 	.sl-search-button,
 	button[data-open-modal],
 	#starlight__sidebar summary,
