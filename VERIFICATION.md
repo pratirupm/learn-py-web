@@ -139,6 +139,9 @@ $ TODO_IMAGE=localhost/todo-web:test TODO_VOLUME=todo-web_todo-data ./restore.sh
 restored /data/todos.db
 $ curl -k -fsS https://localhost:8443/health
 ok
+$ bun run app:compose-check
+compose health: ok
+caddy reset log: redacted
 ```
 
 ## CI/CD

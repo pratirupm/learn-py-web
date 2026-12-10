@@ -60,8 +60,9 @@ risks it leaves open. It is a teaching document, not a certification.
 - Behind a proxy, set `TRUST_PROXY=true` only when the proxy overwrites
   `X-Forwarded-For`. Otherwise every client shares one rate-limit key.
 - CSRF uses `SECRET_KEY`; rotating it invalidates outstanding tokens.
-- Reset tokens appear in URLs and may be recorded by an access log or proxy.
-  Redact the path in production.
+- Reset tokens appear in URLs. The app redacts `/reset-password/<token>` in its
+  request log, and the Caddyfile redacts the same path in access logs. Any other
+  proxy in front of the app must do the same.
 - HSTS assumes TLS terminates at Caddy and `BASE_URL` is HTTPS.
 - The app does not defend against a compromised host, a malicious extension,
   phishing, or a stolen device with a valid session.
