@@ -92,7 +92,7 @@ def clean_title(raw: str) -> str:
     return title
 ```
 
-This function has no database and no Flask. A test can call it with a string and
+This function has no database and no FastAPI. A test can call it with a string and
 read the result. When the form arrives later, Pydantic calls the same function.
 
 ## Nothing is returned

@@ -36,12 +36,12 @@ language is never assumed.
 
 ## What “finished” means
 
-You will build two versions of the same app. The first has one user and no
-accounts. The second adds signup, login, sessions, password reset, ownership,
-CSRF, rate limits, and security headers.
+You will build one app and grow it. It starts with one user and no accounts. It
+gains signup, login, sessions, password reset, ownership, CSRF, API tokens, rate
+limits, and security headers. It also grows a JSON API over the same services.
 
-Both versions are tested. The single-user app is the smaller milestone; the
-authenticated app is the complete one. The last part turns the security work
-into a review you can run before calling the app done.
+The app is tested at every stage. The MPA is the first milestone; the API and
+the production stack are the rest. The security review is a page you can run
+before calling the app done.
 
 Next: [what you will build](/learn-py-web/start/what-you-will-build/).

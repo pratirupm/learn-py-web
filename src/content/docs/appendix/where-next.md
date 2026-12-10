@@ -1,6 +1,6 @@
 ---
 title: Where next
-description: Postgres, migrations, background work, async, and the next project.
+description: Postgres, background jobs, observability, and the next project.
 ---
 
 The app is a complete small system. The next step depends on what you want to
@@ -10,41 +10,45 @@ learn.
 
 SQLite is excellent for one process and a small team. Postgres is the next step
 when several processes write at once, when you need richer types, or when a
-hosted database is part of the deployment. SQLAlchemy supports both. The SQL
-files need small changes: placeholders, `SERIAL`, and timestamp types.
-
-## Migrations
-
-The auth part starts a fresh database. A production app needs a migration tool
-so schema changes are versioned and reversible. Alembic is the usual companion
-to SQLAlchemy. Start with one migration that adds a column, run it on a copy,
-and learn the upgrade and downgrade paths before a real deploy.
+hosted database is part of the deployment. The [PostgreSQL
+appendix](/learn-py-web/appendix/postgresql/) shows the driver, URL, and SQL
+changes. The service layer stays the same.
 
 ## Background work
 
 Password reset uses a console mailer. A production mailer should not block the
-request. Put the message on a queue and let a worker send it. The concurrency
-page's `queue.Queue` is the in-process version; a real deployment uses a durable
-queue or a hosted service.
+request. The [background jobs appendix](/learn-py-web/appendix/background-jobs/)
+shows an outbox table and a worker. The concurrency chapter's `queue.Queue` is
+the in-process version; a real deployment uses a durable queue or a hosted
+service.
 
 ## Async
 
-Flask is synchronous. FastAPI and Starlette are async. The same Pydantic models
-and SQLAlchemy concepts carry over, but every database call needs an async
-driver or a threadpool wrapper. Learn the sync version first; the async version
-is clearer when the request path is already clear.
+The core app is async end to end: FastAPI, async SQLAlchemy, `aiosqlite`, and
+async tests. The [advanced async
+appendix](/learn-py-web/appendix/advanced-async/) covers `TaskGroup`, timeouts,
+cancellation, and `to_thread` for CPU-bound work.
 
 ## HTMX and interactivity
 
 The app uses plain forms. HTMX adds partial updates without a full page reload.
 htpy can render the partial, and the server can return that fragment. Start
-with one behavior, keep the no-JavaScript fallback, and test both paths.
+with one behavior, keep the no-JavaScript fallback, and test both paths. The
+[HTMX appendix](/learn-py-web/appendix/htmx/) has a small example.
 
-## Deployment
+## Observability
 
-Put a reverse proxy in front for TLS, run waitress on `127.0.0.1`, and keep the
-SQLite file on a volume with backups. Set `SECURE_COOKIES=true`, a strong
-`SECRET_KEY`, and a real `BASE_URL`. Watch the health route and the error log.
+The app logs one JSON line per request with a request id. The next step is
+metrics and traces: request latency, error rate, database time, and a trace id
+that crosses the proxy and the app. OpenTelemetry is a common standard; choose
+one backend after you know which questions you need to answer.
+
+## Kubernetes and Terraform
+
+Podman Compose is enough for one small host. Kubernetes adds scheduling,
+self-healing, and a larger operational surface. Terraform describes
+infrastructure as code. Both are worth learning after the single-host deploy is
+boring, not before.
 
 ## Testing and security
 
@@ -55,18 +59,16 @@ point, not a certificate.
 
 ## Read the code
 
-The author's reference apps are the source of truth. Clone the repository if
-you want that copy:
+The reference app is the source of truth:
 
 ```console
 $ git clone https://github.com/pratirupm/learn-py-web
 ```
 
-- `reference/todo-web/` — the single-user app.
-- `reference/todo-web-auth/` — accounts and security.
+- `reference/todo-web/` — the one app: MPA, API, migrations, and deploy files.
 
-Your own projects are `todo-web/` and `todo-web-auth/` in the folder you made.
-Run their tests, change one behavior, and watch a test fail. That is the same
-loop the book used, now with your own question.
+Your own project is `todo-web/` in the folder you made. Run its tests, change one
+behavior, and watch a test fail. That is the same loop the book used, now with
+your own question.
 
 Next: [the start of the book](/learn-py-web/start/who-this-is-for/).

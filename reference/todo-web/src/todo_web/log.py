@@ -1,103 +1,80 @@
-"""Small logging seam: text or JSON, request ids, and redaction."""
+"""Request IDs and structured request logs."""
 
 from __future__ import annotations
 
 import json
 import logging
-import re
 import time
 import uuid
-from typing import Any
+from collections.abc import Awaitable, Callable
 
-from flask import Flask, Response, g, request
+from fastapi import Request, Response
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
 
-SENSITIVE = re.compile(
-    r"(password|passwd|secret|token|cookie|authorization)", re.IGNORECASE
-)
+from .config import Settings
+
+logger = logging.getLogger("todo_web.request")
+_RESERVED = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {"message"}
 
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        payload: dict[str, Any] = {
-            "time": self.formatTime(record, "%Y-%m-%dT%H:%M:%SZ"),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
+        payload = {
+            key: value
+            for key, value in record.__dict__.items()
+            if key not in _RESERVED and not key.startswith("_")
         }
-        for key in ("request_id", "method", "path", "status", "duration_ms", "user_id"):
-            value = getattr(record, key, None)
-            if value is not None:
-                payload[key] = value
-        if record.exc_info:
-            payload["exception"] = self.formatException(record.exc_info)
-        return json.dumps(payload, separators=(",", ":"))
+        payload["level"] = record.levelname.lower()
+        payload["event"] = record.getMessage()
+        return json.dumps(payload, default=str, separators=(",", ":"))
 
 
-class RequestContextFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        if not getattr(record, "request_id", None):
-            try:
-                record.request_id = getattr(g, "request_id", "-")
-            except RuntimeError:
-                record.request_id = "-"
-        return True
-
-
-class RedactingFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        if SENSITIVE.search(record.getMessage()):
-            record.msg = "[redacted]"
-            record.args = ()
-        if record.exc_info:
-            text = logging.Formatter().formatException(record.exc_info)
-            if SENSITIVE.search(text):
-                record.exc_info = None
-                record.exc_text = "[redacted]"
-        return True
-
-
-def configure(settings: Any) -> None:
+def configure(settings: Settings) -> None:
+    level = getattr(logging, settings.log_level.upper(), logging.INFO)
     handler = logging.StreamHandler()
-    if getattr(settings, "log_format", "text") == "json":
+    if settings.log_format == "json":
         handler.setFormatter(JsonFormatter())
     else:
-        handler.setFormatter(
-            logging.Formatter(
-                "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"
-            )
-        )
-    handler.addFilter(RequestContextFilter())
-    handler.addFilter(RedactingFilter())
-
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s %(message)s"))
     root = logging.getLogger()
     root.handlers[:] = [handler]
-    root.setLevel(getattr(logging, str(settings.log_level).upper(), logging.INFO))
+    root.setLevel(level)
 
 
-def install_request_logging(app: Flask) -> None:
-    log = logging.getLogger("todo_web")
+class RequestContextMiddleware(BaseHTTPMiddleware):
+    def __init__(self, app: ASGIApp) -> None:
+        super().__init__(app)
 
-    @app.before_request
-    def start_request() -> None:
-        g.request_id = uuid.uuid4().hex[:12]
-        g.request_started = time.perf_counter()
-
-    @app.after_request
-    def finish_request(response: Response) -> Response:
-        request_id = getattr(g, "request_id", uuid.uuid4().hex[:12])
-        started = getattr(g, "request_started", time.perf_counter())
-        response.headers["X-Request-ID"] = request_id
-
-        if not request.path.startswith("/static/"):
-            response.headers["Cache-Control"] = "no-store"
-            log.info(
-                "request",
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        incoming = request.headers.get("x-request-id", "")
+        request_id = incoming if incoming.isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
+        request.state.request_id = request_id
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception(
+                "unhandled error",
                 extra={
                     "request_id": request_id,
                     "method": request.method,
-                    "path": request.path,
-                    "status": response.status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "path": request.url.path,
                 },
             )
+            raise
+        duration = round((time.perf_counter() - started) * 1000, 1)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": duration,
+            },
+        )
         return response

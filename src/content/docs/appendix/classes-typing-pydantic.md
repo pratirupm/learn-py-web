@@ -110,7 +110,7 @@ so a bad port or a missing secret fails before the server listens.
 
 ## Protocols
 
-PugSQL generates functions dynamically, so there is no static module type. The
+The query loader returns `Any`, so the boundary is typed by the models. The
 app describes the functions it uses with a `Protocol`:
 
 ```python

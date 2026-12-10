@@ -32,34 +32,21 @@ jobs:
       - name: Install site dependencies
         run: bun install --frozen-lockfile
 
-      - name: Sync single-user app
+      - name: Install app Python
+        run: uv python install 3.14
+
+      - name: Sync app
         run: uv sync --locked
         working-directory: reference/todo-web
 
-      - name: Check single-user app
+      - name: Check app
         run: |
-          uv format --check
+          uv run ruff format --check
           uv run ruff check
-          uv check
+          uv run ty check
           uv run pytest --cov --cov-fail-under=90
           uv audit
         working-directory: reference/todo-web
-
-      - name: Sync authenticated app
-        run: uv sync --locked
-        working-directory: reference/todo-web-auth
-
-      - name: Check authenticated app
-        run: |
-          uv format --check
-          uv run ruff check
-          uv check
-          uv run pytest --cov --cov-fail-under=90
-          uv audit
-        working-directory: reference/todo-web-auth
-
-      - name: Check checkpoints
-        run: bun run checkpoints
 
       - name: Check book
         run: bun run check

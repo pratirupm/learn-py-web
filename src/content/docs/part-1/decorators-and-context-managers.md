@@ -4,7 +4,7 @@ description: Wrap functions with decorators and manage setup with with.
 ---
 
 A decorator changes a function without editing its body. A context manager runs
-setup and cleanup around a block. Flask routes are decorators; database
+setup and cleanup around a block. FastAPI routes are decorators; database
 transactions are context managers. Both ideas are easier to read once you write
 one by hand.
 
@@ -127,7 +127,7 @@ runs on success and on failure.
 
 ## Where the app uses this
 
-Flask’s `@bp.get("/")` is a decorator that registers a function. PugSQL’s
+FastAPI’s `@router.get("/")` is a decorator that registers a function. SQLAlchemy’s
 `transaction()` is a context manager that commits on success and rolls back on
 an exception. The book uses both without hiding the mechanics.
 

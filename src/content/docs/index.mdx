@@ -22,14 +22,15 @@ hero:
 	</article>
 	<article aria-labelledby="card-web">
 		<h2 id="card-web">A real web app</h2>
-		<p>Flask, htpy components, Pydantic models, SQLAlchemy, PugSQL, SQLite,
+		<p>FastAPI, htpy components, Pydantic models, async SQLAlchemy, SQLite,
 		forms, redirects, and a server that keeps running. Server-rendered HTML,
 		no frontend framework, and no JavaScript required.</p>
 	</article>
 	<article aria-labelledby="card-auth">
 		<h2 id="card-auth">Accounts and security</h2>
 		<p>Signup, login, sessions, password reset, CSRF, per-user authorization,
-		security headers, and the tests that prove each one.</p>
+		bearer tokens, scopes, security headers, and the tests that prove each
+		one.</p>
 	</article>
 	<article aria-labelledby="card-evidence">
 		<h2 id="card-evidence">Evidence, not vibes</h2>
@@ -40,18 +41,19 @@ hero:
 
 ## The path
 
-The book is 31 chapters in seven parts. You can stop after Part 5 with a working
-single-user app, then continue into accounts and security.
+The book is 42 chapters in eight parts. Parts 1–7 build one app: Python, a
+server-rendered MPA, accounts, security, and a JSON API. Part 8 runs it for real.
 
 | Part | Chapters | Begin |
 |---|---:|---|
-| 1 — First Python | 10 | [A program you can run](/learn-py-web/part-1/a-program-you-can-run/) |
-| 2 — The app’s core | 3 | [The first app test](/learn-py-web/part-2/the-first-app-test/) |
-| 3 — The front door | 4 | [A server that answers](/learn-py-web/part-3/a-server-that-answers/) |
+| 1 — First Python | 11 | [A program you can run](/learn-py-web/part-1/a-program-you-can-run/) |
+| 2 — The app’s core | 4 | [The first app test](/learn-py-web/part-2/the-first-app-test/) |
+| 3 — The MPA | 4 | [A server that answers](/learn-py-web/part-3/a-server-that-answers/) |
 | 4 — The whole loop | 3 | [Read, toggle, delete](/learn-py-web/part-4/read-toggle-delete/) |
-| 5 — Ship it | 3 | [Make it usable](/learn-py-web/part-5/make-it-usable/) |
-| 6 — Accounts | 5 | [Accounts and the schema](/learn-py-web/part-6/accounts-and-the-schema/) |
-| 7 — Security | 3 | [CSRF and form intent](/learn-py-web/part-7/csrf-and-form-intent/) |
+| 5 — Accounts | 6 | [A task belongs to a user](/learn-py-web/part-5/accounts-and-the-schema/) |
+| 6 — Security | 3 | [API tokens and scopes](/learn-py-web/part-6/api-tokens-and-scopes/) |
+| 7 — The API | 3 | [JSON from the same services](/learn-py-web/part-7/json-from-the-same-services/) |
+| 8 — Production | 8 | [Production logs](/learn-py-web/part-8/production-logs/) |
 
 ## What you need
 
@@ -61,6 +63,8 @@ Python, used Git, or built a web app. If that sounds like you, turn the page.
 The finished app is a private todo list: sign up, log in, add tasks, tick them
 off, edit, filter, and delete. Passwords are hashed, sessions are server-side,
 reset links are single-use, and one user cannot touch another user's tasks. It
-works with JavaScript disabled.
+works with JavaScript disabled, exposes the same tasks through a bearer-token
+API, and runs in a Podman container behind Caddy with backups and a CI/CD
+pipeline.
 
 [Start here](/learn-py-web/start/who-this-is-for/) or read [how this book works](/learn-py-web/start/how-this-book-works/).

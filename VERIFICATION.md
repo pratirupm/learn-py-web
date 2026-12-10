@@ -5,127 +5,132 @@ What was actually run for this edition, and what the results were.
 ## Toolchain
 
 - Python 3.14.10
-- uv 0.13.13
-- Flask 3.1.3
-- htpy 26.5.1
-- Pydantic 2.14.4
-- pydantic-settings 2.16.4
-- SQLAlchemy 2.0.59
-- PugSQL 0.3.7
-- waitress 3.0.2
-- pytest 9.2.0
-- ruff 0.17.6
-- ty 1.3.0
-- Bootstrap 5.3.8 (vendored)
-- Inter (vendored, OFL)
-- Bun 1.4.4
-- Astro 7.4.14, Starlight 0.43.2
+- uv 0.13.10
+- FastAPI, SQLAlchemy 2.x async, Alembic, Pydantic 2.x
+- httpx, pytest, pytest-asyncio, pytest-cov
+- ruff 0.17.x, ty 1.3.x
+- Podman 6.1.3, podman-compose 1.6.0
+- Bun 1.3.x, Astro 7.x, Starlight 0.43.x
 
-## Reference apps
+## Reference app
 
-Single-user (`reference/todo-web/`):
+From `reference/todo-web/`:
 
 ```console
-$ uv format --check
+$ uv sync --locked
+$ uv run ruff format --check
+51 files already formatted
 $ uv run ruff check
-$ uv check
+All checks passed!
+$ uv run ty check
+All checks passed!
 $ uv run pytest --cov --cov-fail-under=90
-48 passed
-Required test coverage of 90% reached. Total coverage: 93.20%
+55 passed
+Required test coverage of 90% reached. Total coverage: 91.13%
+$ uv audit
+Found no known vulnerabilities and no adverse project statuses in 50 packages
 ```
 
-Authenticated (`reference/todo-web-auth/`):
+The suite covers the service rules, the MPA, the JSON API, migrations, sessions,
+CSRF, API tokens, security headers, the query budget, and the two-interface
+tests.
+
+## Cross-interface smoke test
+
+The MPA and API were also checked against a running Uvicorn server:
 
 ```console
-$ uv format --check
-$ uv run ruff check
-$ uv check
-$ uv run pytest --cov --cov-fail-under=90
-71 passed
-Required test coverage of 90% reached. Total coverage: 93.55%
+$ curl -s http://127.0.0.1:8000/api/v1/tasks -H "Authorization: Bearer ..."
+[{"id":1,"title":"Buy milk","category":"","done":false,"created_at":1796872714}]
+$ curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/api/v1/tasks \
+    -H "Authorization: Bearer ..." -H 'Content-Type: application/json' \
+    -d '{"title":"from the API","category":"work"}'
+201
 ```
 
-## Checkpoints
-
-```console
-$ bun run checkpoints
-28 prior-step probes, 28 checkpoint tests, and the full auth suite.
-auth/a08: ok — full authenticated app: 71 tests
-All checkpointed behaviors fail on the previous checkpoint and pass on their own.
-```
-
-The runner builds 34 snapshots: 11 foundation, 14 single-user, and 9 auth. The
-probes cover foundation `f01–f10`, single-user `01–09, 11, 12`, and auth
-`a01–a07`. `a08` runs the full authenticated suite.
+The same task then appeared at `/tasks` in the browser. The web and API share
+one database and one service layer.
 
 ## Book checks
 
+From the repository root:
+
 ```console
 $ bun run lint
-50 pages checked: 0 error(s), 31 warning(s).
+64 pages checked: 0 error(s), 42 warning(s)
 
 $ bun run stats --strict
-50 pages, 22,600 prose words, 0 outside 300–2,000.
+64 pages, 20,979 prose words, 0 outside 300–2,000.
 
 $ bun run verify
-28 code block(s) checked: 0 problem(s).
+83 code block(s) checked: 0 problem(s).
 
 $ bun run concepts
-All concept occurrences are introduced by their page (10 pages).
+All concept occurrences are introduced by their page.
 
-$ bun run check
-Astro: 0 errors, 0 warnings, 0 hints
-```
-
-The 32 lint warnings are advisory: code blocks followed directly by a heading,
-and a few short console blocks. They do not fail the gate.
-
-## Build and links
-
-```console
 $ bun run build
-51 page(s) built
+65 page(s) built
 
 $ bun run links
-All 3,317 internal links resolve.
+All 5069 internal links resolve.
 ```
 
-## Performance
+The 42 lint warnings are the existing code-followup notes and a few long code
+blocks. They are not errors.
+
+## Container
 
 ```console
-$ uv run pytest tests/test_performance.py
-2 passed
+$ podman build --format docker -f deploy/Containerfile -t localhost/todo-web:test .
+Successfully tagged localhost/todo-web:test
+$ podman run -d --name todo-test -p 8080:8000 \
+    --volume todo-test-data:/data \
+    --env SECRET_KEY=test-secret-key-at-least-32-bytes \
+    --env BASE_URL=http://127.0.0.1:8080 \
+    --env SECURE_COOKIES=false \
+    localhost/todo-web:test
+$ curl -fsS http://127.0.0.1:8080/health
+ok
 ```
 
-The index page with 1,000 tasks measured p50 202.22 ms and p95 220.22 ms in a
-local test-client run. The page was about 1.53 MB. The query-count test asserts
-two statements; the index test asserts `todos_done` is used, and the auth test
-asserts the owner indexes. See `PERFORMANCE.md`.
+The image runs as the `app` user. The migration was applied in a one-off
+container before the app started.
 
-## Visual and accessibility
+## Compose and Caddy
 
-The book site is built with Starlight. The app uses Bootstrap 5, a local theme,
-Inter, and plain forms.
-The manual review covers:
+```console
+$ cd deploy
+$ podman-compose -f compose.yaml up -d
+$ podman exec todo-web_app_1 alembic upgrade head
+$ curl -k -fsS https://localhost:8443/health
+ok
+$ curl -k -sI https://localhost:8443/login | grep -i strict-transport
+strict-transport-security: max-age=31536000; includeSubDomains
+```
 
-- desktop at 1440×900 and phone at 390×844
-- no page-level horizontal overflow; long code scrolls inside its block
-- labels, focus order, `aria-current`, and `role="alert"` on errors
-- the app works with JavaScript disabled; theme and password controls stay hidden
-- light and dark app themes, including the theme toggle
-- dark and light contrast in the book theme
+The local Caddy instance uses its internal CA. On a real domain it obtains a
+public certificate.
 
-## Known residual risks
+## Backup and restore
 
-- Rate limiting is per process and in memory.
-- Signup status is uniform; forgot-password timing can still differ because the mailer is synchronous.
-- Reset tokens are redacted from app request logs; a proxy access log still needs path redaction.
-- Behind a proxy, rate limits use the trusted client address only when `TRUST_PROXY=true`.
-- CSRF signing depends on `SECRET_KEY`; rotation invalidates outstanding tokens.
-- HSTS assumes TLS terminates at a proxy and `BASE_URL` is HTTPS.
-- The app is not a substitute for a professional security audit.
+```console
+$ TODO_IMAGE=localhost/todo-web:test TODO_VOLUME=todo-web_todo-data ./backup.sh backups
+wrote /backup/todos-20261210T025655Z.db
+$ TODO_IMAGE=localhost/todo-web:test TODO_VOLUME=todo-web_todo-data ./restore.sh backups/todos-20261210T025655Z.db
+restored /data/todos.db
+$ curl -k -fsS https://localhost:8443/health
+ok
+```
 
-## Deployment
+## CI/CD
 
-The site is built with `bun run build` and served from a static host. The
-reference apps run with waitress on `127.0.0.1`; see `OPERATIONS.md`.
+- `.github/workflows/app-checks.yml` runs format, ruff, ty, tests, coverage.
+- `.github/workflows/app-image.yml` builds with Podman and pushes to GHCR on
+  main and tags.
+- `.github/workflows/app-deploy.yml` SSHes to the server and runs `deploy.sh`
+  on a tag, with a health check and a backup step.
+- `.github/workflows/deploy.yml` checks the reference app and publishes the book.
+
+The full CD path needs a real server and repository secrets. The local Compose
+stack and the deploy script were run against a real Podman host; the GitHub
+jobs use the same commands.

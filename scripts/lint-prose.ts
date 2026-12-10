@@ -29,6 +29,7 @@ const banned: Array<{
 	rule: string;
 	message: string;
 	severity: Severity;
+	scope?: 'part-8';
 }> = [
 	{
 		pattern: /\b(?:instantiate|invoke|utilize|leverage)\b/gi,
@@ -76,12 +77,6 @@ const banned: Array<{
 		pattern: /\bcheckpoints?\b/gi,
 		rule: 'test-state',
 		message: 'say "commit" or "save the state"',
-		severity: 'error',
-	},
-	{
-		pattern: /\b(?:CI|continuous integration|workflows?|pipelines?)\b/g,
-		rule: 'ci',
-		message: 'the book does not teach CI',
 		severity: 'error',
 	},
 	{
@@ -187,6 +182,14 @@ function checkProse(file: string, line: number, text: string) {
 	const clean = stripInline(text);
 	if (!clean.trim()) return;
 	for (const rule of banned) {
+		const normalized = file.replaceAll('\\', '/');
+		if (
+			rule.scope === 'part-8' &&
+			!normalized.includes('part-8/') &&
+			!normalized.includes('where-next.md')
+		) {
+			continue;
+		}
 		rule.pattern.lastIndex = 0;
 		const match = rule.pattern.exec(clean);
 		if (match) {

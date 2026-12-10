@@ -3,9 +3,19 @@ title: Glossary
 description: The words the book uses, in plain language.
 ---
 
+**Alembic** — the migration tool that applies versioned schema changes.
+
+**API** — an interface for programs. This app exposes JSON under `/api/v1`.
+
 **Argon2id** — a memory-hard password hash. The app stores its PHC string.
 
+**ASGI** — the async interface between Python web apps and servers.
+
+**async** — code that can pause at an `await` and let another task run.
+
 **authorization** — deciding what a signed-in user may touch.
+
+**bearer token** — a token sent in an `Authorization: Bearer` header.
 
 **Bootstrap** — the local CSS framework that supplies the app’s layout,
 buttons, cards, and forms.
@@ -23,6 +33,8 @@ request the user did not intend.
 
 **escaping** — turning characters such as `<` into entities so text cannot
 become markup.
+
+**FastAPI** — the async web framework used by the app.
 
 **fixture** — setup code pytest runs for a test.
 
@@ -56,17 +68,21 @@ one.
 
 **PHC string** — the text format that records a password hash and its settings.
 
-**PugSQL** — a library that turns named SQL files into Python functions.
+**query loader** — the small module that turns named SQL files into async functions.
 
 **Pydantic** — a validation library for data models and settings.
 
 **query plan** — the database's description of how it will run a query.
+
+**scope** — a permission attached to an API token.
 
 **rate limit** — a cap on attempts in a time window.
 
 **redirect** — a response that tells the browser to read another URL.
 
 **schema** — the tables, columns, and constraints a database allows.
+
+**service** — code that holds a business rule and does not know about HTTP.
 
 **session** — a server-side record of a signed-in person.
 
@@ -83,8 +99,9 @@ one.
 **WAL** — SQLite's write-ahead log, which lets readers work while a writer
 writes.
 
-**WSGI** — the interface between Python web apps and servers.
+**WSGI** — the older synchronous interface between Python web apps and
+servers. This app uses ASGI.
 
 **XSS** — cross-site scripting. User text becomes executable markup.
 
-Next: [auth test harness](/learn-py-web/appendix/auth-test-harness/).
+Next: [testing and debugging](/learn-py-web/appendix/testing-and-debugging/).

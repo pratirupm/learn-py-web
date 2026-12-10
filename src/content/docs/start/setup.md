@@ -22,7 +22,7 @@ Windows, use the PowerShell installer from the uv documentation.
 
 ```console
 $ uv --version
-uv 0.13.13
+uv 0.13.10
 $ git --version
 git version 2.56.1
 $ curl --version
