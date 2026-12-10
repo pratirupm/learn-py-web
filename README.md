@@ -38,6 +38,10 @@ $ bun run verify       # quoted code matches the reference app
 $ bun run concepts     # Python terms introduced in order
 $ bun run check        # Astro check, lint, verify, concepts, stats
 $ bun run app:check    # format, ruff, ty, tests, coverage, audit
+$ bun run app:migrate-check    # upgrade/downgrade on a copy
+$ bun run app:container-check  # build, migrate, run, health
+$ bun run app:backup-check     # back up and inspect the snapshot
+$ bun run app:compose-check    # app + Caddy, HTTPS health
 $ bun run app:image    # build the Podman image
 $ bun run app:compose  # run the stack with Caddy
 $ bun run build        # production site
@@ -56,7 +60,8 @@ public/fonts/               0xProto woff2 files and OFL license
 public/images/              screenshots of the finished app
 scripts/                    prose lint, stats, links, verify, concepts
 reference/todo-web/         the one tested app: MPA, API, migrations, deploy
-.github/workflows/          book deploy, app checks, image, app deploy
+.github/workflows/          book deploy and reference-app checks
+reference/todo-web/deploy/github/  reader examples: app checks, image, deploy
 STYLE.md                    house style for every page
 CODE-STYLE.md               Python and web conventions
 SECURITY.md                 threat model and controls

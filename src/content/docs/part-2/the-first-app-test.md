@@ -23,7 +23,7 @@ and one place where each behavior lives.
 ## Create the project
 
 ```console
-$ uv init --package --python 3.14 todo-web
+$ uv init --package --vcs none --python 3.14 todo-web
 $ cd todo-web
 $ uv add fastapi "uvicorn[standard]" "sqlalchemy[asyncio]" aiosqlite alembic \
     pydantic-settings htpy argon2-cffi itsdangerous python-multipart email-validator
@@ -31,7 +31,30 @@ $ uv add --dev pytest pytest-asyncio pytest-cov httpx ruff ty
 ```
 
 The command names the project `todo-web` and the import package `todo_web`. The
-`src/` layout keeps the package separate from the tests.
+`src/` layout keeps the package separate from the tests. `--vcs none` means uv
+does not create a Git repository or a `.gitignore`; we add both ourselves.
+
+## Ignore generated files
+
+<!-- verify: .gitignore -->
+```gitignore title=".gitignore"
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+.env
+backups/
+```
+
+The app will create a virtual environment, bytecode, test caches, a SQLite
+database, and possibly a `.env`. None of those belong in the first commit.
 
 ## The first migration
 
@@ -138,6 +161,7 @@ The test passes because the service and the migration agree on the same table.
 ## Save this step
 
 ```console
+$ git init
 $ git add .
 $ git commit -m "Add the task schema and first service test"
 ```

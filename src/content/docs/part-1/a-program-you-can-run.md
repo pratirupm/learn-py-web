@@ -34,8 +34,8 @@ $ uv add --dev pytest
 
 `uv init --package --vcs none` creates a `src/first_python/` package, a
 `pyproject.toml`, and a `.python-version`. `uv add` writes `uv.lock`. It does
-not create a Git repository, because we make one ourselves after the first
-working state.
+not create a Git repository or a `.gitignore`, because we make both ourselves
+after the first working state.
 `mkdir -p tests` creates the test folder. `uv add --dev pytest` adds pytest to
 the development dependency group. Development dependencies are tools you need
 while building, not packages the app ships.
@@ -49,6 +49,31 @@ README.md  pyproject.toml  src  tests  uv.lock
 
 The package folder has an `__init__.py`. The `tests/` folder is where we put
 tests; we created it with `mkdir`.
+
+## Ignore generated files
+
+`--vcs none` tells uv not to create a Git repository or a `.gitignore`. We want
+the first commit to start from a clean state, so we write the ignore file now.
+
+<!-- verify: .gitignore -->
+```gitignore title=".gitignore"
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+.env
+backups/
+```
+
+The virtual environment, bytecode, test caches, local databases, and `.env` are
+ignored. The file is part of the first commit.
 
 ## The behavior
 
@@ -135,7 +160,7 @@ does not start with `test_`. pytest collects only those names.
 
 ```console
 $ git init
-$ git add .python-version pyproject.toml uv.lock src tests
+$ git add .gitignore .python-version pyproject.toml uv.lock src tests
 $ git commit -m "Add a greeting function"
 ```
 

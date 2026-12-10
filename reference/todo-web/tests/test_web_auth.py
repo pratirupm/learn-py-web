@@ -177,6 +177,12 @@ async def test_reset_link_is_single_use(client, mailer) -> None:
         )
     ).status_code == 303
     assert (await client.get(f"/reset-password/{raw}")).status_code == 400
+    response = await client.post(
+        f"/reset-password/{raw}",
+        data={"password": "another correct horse battery", "csrf_token": token},
+    )
+    assert response.status_code == 400
+    assert "invalid or has expired" in response.text
 
 
 async def test_signup_form_errors(client) -> None:
@@ -261,3 +267,26 @@ async def test_login_next_rejects_external_url(client) -> None:
     )
     assert response.status_code == 303
     assert response.headers["location"] == "/tasks"
+
+
+async def test_signup_rate_limit(client) -> None:
+    token = await _token(client)
+    for index in range(5):
+        response = await client.post(
+            "/signup",
+            data={
+                "email": f"user{index}@example.com",
+                "password": "correct horse battery staple",
+                "csrf_token": token,
+            },
+        )
+        assert response.status_code == 303
+    response = await client.post(
+        "/signup",
+        data={
+            "email": "user5@example.com",
+            "password": "correct horse battery staple",
+            "csrf_token": token,
+        },
+    )
+    assert response.status_code == 429

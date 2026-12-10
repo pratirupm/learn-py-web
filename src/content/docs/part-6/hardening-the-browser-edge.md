@@ -73,8 +73,8 @@ class RateLimiter:
             return True
 ```
 
-Login allows five attempts per minute per client address. Forgot-password
-allows three. The limiter is per process, which is why the production design
+Login and signup allow five attempts per minute per client address.
+Forgot-password allows three. The limiter is per process, which is why the production design
 uses one app process.
 
 ## Trust the proxy, not the header

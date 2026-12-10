@@ -1,3 +1,5 @@
+# CI for the reference app in this book repository.
+# Reader-facing copy: reference/todo-web/deploy/github/app-checks.yml
 name: App checks
 
 on:

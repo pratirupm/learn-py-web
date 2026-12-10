@@ -17,17 +17,18 @@ deploys that exact image to the server.
 
 ## Build and push
 
-<!-- no-verify: workflow lives at the repository root -->
+These two files are examples for your `todo-web` repository. The book repository
+keeps only its app checks workflow active. Copy these files into
+`.github/workflows/` in your app repository.
+
+<!-- verify: deploy/github/app-image.yml -->
 ```yaml title=".github/workflows/app-image.yml"
 name: App image
 
 on:
   push:
-    branches: [main, v2-fastapi]
+    branches: [main]
     tags: ["v*"]
-    paths:
-      - "reference/todo-web/**"
-      - ".github/workflows/app-image.yml"
 
 permissions:
   contents: read
@@ -49,9 +50,9 @@ jobs:
             images="${images},ghcr.io/${{ github.repository_owner }}/todo-web:${GITHUB_REF_NAME}"
           fi
           podman build \
-            --file reference/todo-web/deploy/Containerfile \
-            --tag "${images%%,*}" \
-            reference/todo-web
+            --format docker \
+            --file deploy/Containerfile \
+            --tag "${images%%,*}" .
           for image in ${images//,/ }; do
             podman tag "${images%%,*}" "$image"
             podman push "$image"
@@ -63,7 +64,7 @@ image gets a commit tag and, on a git tag, a release tag.
 
 ## Deploy the tag
 
-<!-- no-verify: workflow lives at the repository root -->
+<!-- verify: deploy/github/app-deploy.yml -->
 ```yaml title=".github/workflows/app-deploy.yml"
 name: App deploy
 

@@ -24,7 +24,7 @@ previous pages into claims, each backed by a control and a test.
 | Tasks | IDOR | `user_id` in every query | two-user tests |
 | Forms | CSRF | signed double-submit | missing and forged token tests |
 | Login | guessing | rate limit, generic errors | five failures then 429 |
-| Signup | enumeration | generic response, rate limit | duplicate response test |
+| Signup | enumeration | generic response, rate limit | duplicate and rate-limit tests |
 | Reset | takeover | single-use hashed token, expiry, session deletion | reuse and expiry tests |
 | Browser | XSS, clickjacking | htpy escaping, CSP, frame-ancestors | escaped title and headers |
 | Database | injection | bound parameters in SQL files | quote-in-title test |

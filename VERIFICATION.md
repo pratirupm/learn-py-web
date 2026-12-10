@@ -25,8 +25,8 @@ All checks passed!
 $ uv run ty check
 All checks passed!
 $ uv run pytest --cov --cov-fail-under=90
-60 passed
-Required test coverage of 90% reached. Total coverage: 91.16%
+61 passed
+Required test coverage of 90% reached. Total coverage: 91.40%
 $ uv audit
 Found no known vulnerabilities and no adverse project statuses in 50 packages
 ```
@@ -34,6 +34,19 @@ Found no known vulnerabilities and no adverse project statuses in 50 packages
 The suite covers the service rules, the MPA, the JSON API, migrations, sessions,
 CSRF, API tokens, security headers, the query budget, and the two-interface
 tests.
+
+The app checks also run the deployment shape:
+
+```console
+$ bun run app:migrate-check
+2 passed
+$ bun run app:container-check
+container health: ok
+$ bun run app:backup-check
+backup contains the task
+$ bun run app:compose-check
+compose health: ok
+```
 
 ## Cross-interface smoke test
 
@@ -57,13 +70,13 @@ From the repository root:
 
 ```console
 $ bun run lint
-64 pages checked: 0 error(s), 41 warning(s)
+64 pages checked: 0 error(s), 40 warning(s)
 
 $ bun run stats --strict
-64 pages, 21,071 prose words, 0 outside 300–2,000.
+64 pages, 21,602 prose words, 0 outside 300–2,000.
 
 $ bun run verify
-84 code block(s) checked: 0 problem(s).
+89 code block(s) checked: 0 problem(s).
 
 $ bun run concepts
 All concept occurrences are introduced by their page.
@@ -125,19 +138,21 @@ ok
 
 ## CI/CD
 
-The v2 branch was pushed and both workflows passed:
+The book repository has two active workflows:
 
-- App checks: run 48464796747, success.
-- App image: run 48464797043, success (image pushed to GHCR).
+- `.github/workflows/deploy.yml` checks the reference app and the book, then
+  publishes the book to GitHub Pages.
+- `.github/workflows/app-checks.yml` runs format, ruff, ty, tests, coverage, and
+  audit for the reference app.
 
+The app image and deploy workflows are teaching examples, not active book
+pipelines:
 
-- `.github/workflows/app-checks.yml` runs format, ruff, ty, tests, coverage.
-- `.github/workflows/app-image.yml` builds with Podman and pushes to GHCR on
-  main and tags.
-- `.github/workflows/app-deploy.yml` SSHes to the server and runs `deploy.sh`
-  on a tag, with a health check and a backup step.
-- `.github/workflows/deploy.yml` checks the reference app and publishes the book.
+- `reference/todo-web/deploy/github/app-checks.yml`
+- `reference/todo-web/deploy/github/app-image.yml`
+- `reference/todo-web/deploy/github/app-deploy.yml`
 
-The full CD path needs a real server and repository secrets. The local Compose
-stack and the deploy script were run against a real Podman host; the GitHub
-jobs use the same commands.
+A reader copies them into their own `todo-web` repository. The image example
+was run successfully on the v2 branch before it was moved out of the active
+workflow directory (run 48464797043). The app SSH deploy needs the reader's own
+server and repository secrets.

@@ -24,7 +24,7 @@ $ uv run pytest tests/test_api_tasks.py -q
 $ uv run pytest -k ownership
 ```
 
-The suite has 60 tests and 91% branch coverage. The exact count is recorded in
+The suite has 61 tests and 91% branch coverage. The exact count is recorded in
 `VERIFICATION.md`.
 
 ## Fixtures
