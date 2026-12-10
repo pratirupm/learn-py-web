@@ -21,7 +21,13 @@ import { join, relative } from 'node:path';
 
 const root = process.cwd();
 const docsDir = join(root, 'src/content/docs');
-const referenceDir = join(root, 'reference/todo-web');
+const sourceDir = join(root, 'reference/checkpoints/source');
+const sourceMapPath = join(sourceDir, 'map.json');
+
+type SourceEntry = { snapshot: string; checkpoint?: string | null };
+const sourceMap: Record<string, SourceEntry> = JSON.parse(
+	await readFile(sourceMapPath, 'utf8').catch(() => '{}')
+);
 
 type Finding = { file: string; line: number; message: string };
 
@@ -47,12 +53,29 @@ function normalize(text: string): string {
 		.trim();
 }
 
-async function referenceText(path: string): Promise<string | null> {
-	const [base, file] = path.startsWith('repo:')
-		? [root, path.slice('repo:'.length)]
-		: [referenceDir, path];
+async function referenceText(
+	path: string,
+	page: string
+): Promise<{ text: string; label: string } | null> {
+	if (path.startsWith('repo:')) {
+		const file = path.slice('repo:'.length);
+		try {
+			return {
+				text: normalize(await readFile(join(root, file), 'utf8')),
+				label: `repo:${file}`,
+			};
+		} catch {
+			return null;
+		}
+	}
+	const entry = sourceMap[page];
+	if (!entry) return null;
+	const file = join(sourceDir, entry.snapshot, path);
 	try {
-		return normalize(await readFile(join(base, file), 'utf8'));
+		return {
+			text: normalize(await readFile(file, 'utf8')),
+			label: `reference/checkpoints/source/${entry.snapshot}/${path}`,
+		};
 	} catch {
 		return null;
 	}
@@ -110,6 +133,8 @@ for (const file of await walk(docsDir)) {
 	const label = relative(root, file);
 	const lines = (await readFile(file, 'utf8')).split(/\r?\n/);
 
+	const page = relative(docsDir, file).replace(/\.(?:md|mdx)$/, '');
+
 	for (let i = 0; i < lines.length; i++) {
 		const marker = /^\s*<!--\s*(verify|no-verify):\s*(.*?)\s*-->\s*$/.exec(lines[i] ?? '');
 		if (!marker) continue;
@@ -134,18 +159,22 @@ for (const file of await walk(docsDir)) {
 		}
 
 		const block = normalize(lines.slice(start + 1, end).join('\n'));
-		const source = await referenceText(path ?? '');
+		const source = await referenceText(path ?? '', page);
 		if (source === null) {
-			findings.push({ file: label, line: lineNo, message: `reference file not found: ${path}` });
+			findings.push({
+				file: label,
+				line: lineNo,
+				message: `checkpoint source not found: ${path} (page ${page}); run bun run source-checkpoints:build`,
+			});
 			continue;
 		}
 
 		checked++;
-		if (!appearsInOrder(source, block)) {
+		if (!appearsInOrder(source.text, block)) {
 			findings.push({
 				file: label,
 				line: lineNo,
-				message: `block does not match ${path.startsWith('repo:') ? '' : 'reference/todo-web/'}${path.replace(/^repo:/, '')}`,
+				message: `block does not match ${source.label}`,
 			});
 		}
 	}

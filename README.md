@@ -34,10 +34,11 @@ The MPA is at <http://127.0.0.1:8000/>. The API docs are at
 ```console
 $ bun run lint         # house style
 $ bun run stats        # prose word counts
-$ bun run verify       # quoted code matches the reference app
+$ bun run source-checkpoints  # page snapshots are current
+$ bun run verify       # quoted code matches each page's app snapshot
 $ bun run concepts     # Python terms introduced in order
 $ bun run checkpoints  # 11 behavior snapshots: fail on previous, pass on own
-$ bun run check        # Astro check, lint, verify, checkpoints, concepts, stats
+$ bun run check        # Astro check, lint, source checkpoints, verify, checkpoints, concepts, stats
 $ bun run app:check    # format, ruff, ty, tests, coverage, audit
 $ bun run app:migrate-check    # upgrade/downgrade on a copy
 $ bun run app:container-check  # build, migrate, run, health
@@ -61,7 +62,7 @@ public/fonts/               0xProto woff2 files and OFL license
 public/images/              screenshots of the finished app
 scripts/                    prose lint, stats, links, verify, concepts
 reference/todo-web/         the one tested app: MPA, API, migrations, deploy
-reference/checkpoints/      behavior snapshots for the checkpoint runner
+reference/checkpoints/      behavior snapshots and per-page source snapshots
 .github/workflows/          book deploy and reference-app checks
 reference/todo-web/deploy/github/  reader examples: app checks, image, deploy
 STYLE.md                    house style for every page
