@@ -51,8 +51,8 @@ for an app or security step. Code blocks and terminal transcripts are not prose.
 
 ## Hard rules (enforced by `bun run lint`)
 
-- **No CI vocabulary:** CI, workflow, gate, pipeline. The book does not teach
-  continuous integration.
+- **No repository history in prose:** no commit hashes, run IDs, or references
+  to this repository's own automation. Part 8 teaches CI/CD deliberately.
 - **No test-state vocabulary:** “red test”, “green test”, “checkpoint”. A test
   *fails* or *passes*. “Tag” means a Git tag.
 - **No chapter-number cross references.** Use “later”, “in a moment”, “as we
@@ -130,7 +130,7 @@ for an app or security step. Code blocks and terminal transcripts are not prose.
 - [ ] Errors get their real message and a plain-language fix
 - [ ] Git words are defined at first use
 - [ ] No banned vocabulary
-- [ ] No chapter numbers, no CI talk, no time estimates
+- [ ] No chapter numbers, no repository metadata, no time estimates
 - [ ] “Going deeper” is genuinely skippable
 - [ ] Length within 300–1,400 (First Python) or 300–2,000 (app/security)
 - [ ] Code still matches the reference app (`bun run verify` is clean)

@@ -1,52 +1,41 @@
 # Performance
 
-The app is small. These budgets keep it honest without turning every page into a
+The app is small. These checks keep it honest without turning every page into a
 benchmark.
 
 ## Budgets
 
-| Behavior | Budget | Result |
+| Behavior | Budget | Why |
 |---|---|---|
-| `GET /health` p95 | 5 ms | under 1 ms |
-| `GET /` with 1,000 tasks p95 | 250 ms | 220.22 ms |
-| `POST /todos` p95 | 50 ms | under 10 ms locally |
-| Login p95 | 750 ms | Argon2 dominates; rate limited |
-| Startup | 1 s | under 1 s |
-| 20 concurrent writes | all 303, under 2 s | all 303, ~0.2 s |
-| Index page queries | 3 or fewer | 2 |
-| Static asset cache | 1 day | `max-age=86400` |
+| `GET /health` | under 10 ms | it does not touch the database |
+| `GET /tasks` with 1,000 tasks | under 500 ms locally | a full server render |
+| `POST /tasks` | under 100 ms locally | one insert and a redirect |
+| Login | under 1 s | Argon2 dominates on purpose |
+| Index page queries | 2 | one list, one count row |
+| Filter query | uses `tasks_user_id_done` | the owner and filter index |
 
-## How the index page was measured
-
-The single-user reference app was seeded with 1,000 rows through SQLite's
-recursive CTE, then the Flask test client fetched `/` 100 times. The result was:
-
-```text
-status 200, 1,532,625 bytes
-p50 202.22 ms, p95 220.22 ms, max 222.69 ms
-```
-
-The page is intentionally a full server render. The card layout and inline icon
-references make the HTML heavier than the original Pico list: about 1.5 MB for
-1,000 tasks. A production deployment would add pagination or a reverse-proxy
-cache before the list grows much larger. That is a “Going deeper” topic, not a
-requirement for this app.
+These are starting points, not universal numbers. Measure on the host that will
+run the app and record the result with the machine and command.
 
 ## Query count
 
 `tests/test_performance.py` listens to SQLAlchemy's `before_cursor_execute`
-event and asserts the index page uses at most three statements. The app uses two:
-one list query and one aggregate count query.
+event and asserts the list and count use two statements.
+
+```console
+$ uv run pytest tests/test_performance.py -q
+..                                                                       [100%]
+```
 
 ## Index
 
-The schema has `todos_done` for the filter and `todos_user_id` /
-`todos_user_id_done` in the authenticated app. The test runs
-`EXPLAIN QUERY PLAN` and asserts that SQLite mentions `todos_done`.
+Migration `0006` adds `tasks_user_id_done` on `(user_id, done)`. The performance
+test runs `EXPLAIN QUERY PLAN` for the owner and filter and asserts the index is
+mentioned.
 
 ```console
-$ uv run pytest tests/test_performance.py
-2 passed
+$ uv run pytest tests/test_performance.py::test_filter_query_uses_the_owner_index -q
+.                                                                        [100%]
 ```
 
 ## Load test
@@ -54,8 +43,8 @@ $ uv run pytest tests/test_performance.py
 For a running server, use `hey` or `wrk`:
 
 ```console
-$ hey -n 1000 -c 20 http://127.0.0.1:3000/health
-$ hey -n 200 -c 20 http://127.0.0.1:3000/
+$ hey -n 1000 -c 20 http://127.0.0.1:8000/health
+$ hey -n 200 -c 20 http://127.0.0.1:8000/tasks
 ```
 
 For authenticated pages, use a small `httpx` script that keeps the session

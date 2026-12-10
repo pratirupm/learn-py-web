@@ -38,7 +38,7 @@ HTML is a tree of elements. A page has a head and a body. A form posts fields
 to a URL.
 
 ```html
-<form action="/todos" method="post">
+<form action="/tasks" method="post">
   <label for="title">New task</label>
   <input id="title" name="title" required>
   <button type="submit">Add</button>
@@ -87,7 +87,7 @@ A primary key identifies a row. A foreign key points at a row in another table.
 A unique constraint refuses duplicates. An index makes a lookup faster. A
 transaction groups changes so they all succeed or all fail.
 
-The book puts SQL in `.sql` files and lets PugSQL turn each named query into a
-Python function. SQLAlchemy supplies the connection and the transaction.
+The book puts SQL in `.sql` files and a small loader turns each named query
+into an async function. SQLAlchemy supplies the connection and the transaction.
 
 Next: [set up your workbench](/learn-py-web/start/setup/).

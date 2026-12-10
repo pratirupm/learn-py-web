@@ -1,83 +1,75 @@
 # Testing
 
-The app has four test layers and three quality gates. A failure should point at
-the layer that broke.
+The app has layers because the app has layers. A failure should point at the
+layer that broke.
 
 ## Layers
 
 | Layer | Question | Files |
 |---|---|---|
-| unit | does the rule work? | `test_domain.py`, `test_forms.py`, `test_models.py` |
-| database | does the SQL work? | `test_db.py` |
-| router | does Flask wire it? | `test_router.py` |
-| end-to-end | does the process work? | `test_e2e.py` |
-| security | can it be abused? | `test_auth.py`, `test_security.py` |
+| service | does the rule work? | `test_tasks_service.py`, `test_loader.py` |
+| web | does the HTML route work? | `test_web_tasks.py`, `test_web_auth.py` |
+| API | does the JSON route work? | `test_api_tasks.py` |
+| migration | does old data survive? | `test_migrations.py` |
+| security | is the control present? | `test_security.py`, `test_tokens_web.py` |
+| cross-interface | do both adapters share state? | `test_cross_interface.py` |
+| performance | does the query count hold? | `test_performance.py` |
 
 ## Commands
 
 ```console
 $ uv run pytest
 $ uv run pytest --cov --cov-fail-under=90
-$ uv run pytest -k title
-$ uv run pytest tests/test_router.py -x
+$ uv run pytest tests/test_api_tasks.py -q
+$ uv run pytest -k ownership
 ```
 
-The single-user app has 48 tests and 93% branch coverage. The authenticated app
-has 71 tests and 93% branch coverage. The exact counts are recorded in
+The suite has 60 tests and 91% branch coverage. The exact count is recorded in
 `VERIFICATION.md`.
 
 ## Fixtures
 
 | Fixture | Provides |
 |---|---|
-| `settings` | a temporary database and a test secret |
-| `app` | a fresh app, closed after the test |
-| `client` | Flask's test client |
-| `db` | the app's database |
-| `clock` | a fake clock; `advance(seconds)` |
-| `hasher` | fast Argon2 parameters |
-| `mailer` | a recording mailer |
-| `live` | a threaded server on port 0 |
+| `migrated_template` | one database with every migration applied |
+| `db_path` | a copy of the template for one test |
+| `settings` | test settings, a temporary database, low Argon2 cost |
+| `app` | a fresh FastAPI app, closed after the test |
+| `client` | `httpx.AsyncClient` with `ASGITransport` |
+| `db_session` | one async session |
+| `user` | a signed-up account |
+| `auth_client` | a client with a session cookie and a CSRF token |
+| `api_token` | a bearer token for the same user |
+| `api_client` | a client with the bearer token |
+| `mailer` | a recording fake mailer |
 
-The auth harness also provides `signup`, `login`, `auth_client`, `get_csrf`,
-`csrf_token`, `post_form`, and `reset_token_from_mail`.
+The template is copied, not shared. Tests cannot see each other's rows.
 
-## Determinism
+## Why async fixtures
 
-- No `sleep` for rate limits, sessions, or resets; use the fake clock.
-- Temp database per test; dispose the engine in teardown.
-- Live server on port 0; wait for `/health`, not a fixed delay.
-- Fast Argon2 in tests; production keeps the defaults.
-- No retries around assertions; retry only server readiness.
+FastAPI, SQLAlchemy, and the tests use one async style. `asyncio_mode = "auto"`
+means an `async def test_...` needs no decorator. The client talks to the app in
+process, so there is no port and no race with a server startup.
 
 ## What is covered
 
-- Title trimming, empty rejection, the 200-character limit, and Unicode.
-- Row-to-model conversion and the frozen model contract.
-- Form validation and query-string validation.
-- PugSQL create, list, count, get, toggle, delete, update, and missing rows.
-- Health, index, create, 422 drafts, toggle, delete, filters, edit, 404, 405.
-- Live socket, restart persistence, 20 concurrent writes, escaping.
-- Signup, duplicate signup, weak password, email normalization, CSRF.
-- Login, generic failure, rate limit, session rotation, logout, expiry.
-- Forgot/reset, single-use tokens, expiry, session invalidation.
-- Two-user isolation for list, toggle, delete, and edit.
-- Security headers, HSTS/secure-cookie settings, 413, SQL injection, XSS.
-- Query count and index use.
+- Task creation, trimming, empty rejection, the 200-character limit.
+- Filters, counts, ownership, update, toggle, and delete.
+- Service, loader, web, API, and migration behavior.
+- Signup, login, logout, sessions, CSRF, reset, and rate limits.
+- API tokens, scopes, revocation, 401, 403, 404, and 422.
+- Cross-interface create/read in both directions.
+- Security headers, request ids, and the two-query index page.
 
-## Checkpoints
+## The live check
 
-```console
-$ bun run checkpoints
-```
-
-The runner generates 34 small snapshots (11 foundation, 14 single-user, 9 auth),
-runs 28 prior-step probes, and runs the full auth suite at `a08`. A new probe
-must fail on the previous snapshot and pass on its own.
+The in-process client skips the network and the container entry point. The
+deploy chapters add a live `curl` check against Caddy and a container health
+check. Keep both: fast tests for the inner loop, a live check before a deploy.
 
 ## Fault injection
 
-The suite covers duplicate email (`IntegrityError`), a missing row, invalid
-settings, a mailer with no message, an oversized body, and an unexpected 500.
-The 500 test asserts a generic body, a request id, and a log line without the
-secret detail.
+The suite covers duplicate email (`IntegrityError`), a missing row, a weak
+password, a forged CSRF token, an expired token, and an unexpected 500. The 500
+test asserts a generic body, a request id, and a log line without the secret
+detail.

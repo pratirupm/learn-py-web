@@ -1,156 +1,131 @@
 ---
 title: Filters and editing
-description: Validate query strings, prefill an edit form, and update a title.
+description: Add one query for all three filters and a form for changing a task.
 ---
 
-A long list needs a way to narrow itself. A wrong title needs a way to change.
-Both features arrive here, and both reuse the validation and form patterns from
-Part 3.
+There are three views of the list: all, active, and done. One query and one
+count row serve all three.
 
 ## New words
 
 | Word | Meaning |
-|---|---|
-| query string | the `?filter=active` part of a URL |
-| enum | a type with a fixed set of values |
-| prefill | put an existing value into a form |
-| draft | the value kept after a validation error |
+| --- | --- |
+| filter | a rule that chooses which rows to show |
+| aggregate | a query that summarizes rows, such as COUNT and SUM |
+| query parameter | a value after `?` in the URL |
 
 ## The filter model
 
-```python title="src/todo_web/domain.py"
-class TodoFilter(StrEnum):
-    """The supported views of the todo list."""
-
+<!-- verify: src/todo_web/models.py -->
+```python title="src/todo_web/models.py"
+class TaskFilter(StrEnum):
     all = "all"
     active = "active"
     done = "done"
 ```
 
-`StrEnum` means the values behave like strings. The query model uses it:
+A `StrEnum` compares equal to its string value, so `TaskFilter.all == "all"` is
+true and the route can pass it straight to the query.
 
-<!-- no-verify: docstring omitted -->
-```python title="src/todo_web/forms.py"
-class TodoQuery(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+## One query, three filters
 
-    filter: TodoFilter = TodoFilter.all
-
-    @property
-    def done(self) -> int | None:
-        match self.filter:
-            case TodoFilter.active:
-                return 0
-            case TodoFilter.done:
-                return 1
-            case TodoFilter.all:
-                return None
+<!-- verify: src/todo_web/queries/tasks.sql -->
+```sql title="src/todo_web/queries/tasks.sql"
+-- :name list_tasks :many
+SELECT id, user_id, title, category, done, created_at
+FROM tasks
+WHERE user_id = :user_id
+  AND (:done IS NULL OR done = :done)
+ORDER BY id DESC;
 ```
 
-An unknown filter raises `ValidationError`, and the route returns `400`. The
-`done` property maps the name to the three values the SQL query understands.
+When `done` is `None`, every row matches. When it is `0`, only active tasks
+match. When it is `1`, only done tasks match.
 
-## The list
+## Counts in one row
 
-The route passes the query to the database:
-
-```python title="src/todo_web/web.py"
-@bp.get("/")
-def index() -> str:
-    query, error = _filter()
-    if query is None:
-        raise AppError(400, error or "Bad request.")
-
-    return str(index_page(_todos(query.done), query.filter, _counts()))
+<!-- verify: src/todo_web/queries/tasks.sql -->
+```sql title="src/todo_web/queries/tasks.sql"
+-- :name task_counts :one
+SELECT COUNT(*) AS total,
+       COALESCE(SUM(done = 0), 0) AS active,
+       COALESCE(SUM(done = 1), 0) AS done
+FROM tasks
+WHERE user_id = :user_id;
 ```
 
-The component shows the three links and marks the current one with
-`aria-current`:
+`SUM(done = 0)` counts the rows where the expression is true. `COALESCE` turns
+`NULL` into zero when the list is empty.
 
-```python title="src/todo_web/components/layout.py"
-return nav(class_="nav nav-underline gap-3 mb-3", aria_label="Filter tasks")[
-    item("All", TodoFilter.all, all_count),
-    item("Active", TodoFilter.active, active_count),
-    item("Done", TodoFilter.done, done_count),
-]
+## The test
+
+<!-- verify: tests/test_tasks_service.py -->
+```python title="tests/test_tasks_service.py"
+async def test_filters_and_counts(db_session, user) -> None:
+    first = await service.create_task(db_session, user_id=user.id, title="one")
+    await service.create_task(db_session, user_id=user.id, title="two")
+    await service.toggle_task(db_session, user_id=user.id, task_id=first.id)
+
+    active = await service.list_tasks(
+        db_session, user_id=user.id, status=TaskFilter.active
+    )
+    done = await service.list_tasks(db_session, user_id=user.id, status=TaskFilter.done)
+    assert [task.title for task in active] == ["two"]
+    assert [task.title for task in done] == ["one"]
+    assert await service.task_counts(db_session, user_id=user.id) == (2, 1, 1)
 ```
 
-`aria-current="page"` tells a screen reader which view is active. Bootstrap’s
-`nav-underline` gives the current link a visual underline; the counts come from
-the same aggregate row as the list.
+## Editing
 
-## The edit form
+An edit is a normal form POST. The update query uses the owner and the task id.
+The returning row is the new state.
 
-The edit route reads the row first:
-
-```python title="src/todo_web/web.py"
-@bp.get("/todos/<int:todo_id>/edit")
-def edit(todo_id: int) -> str:
-    row = get_db().queries.get_todo(todo_id=todo_id)
+<!-- verify: src/todo_web/services/tasks.py -->
+```python title="src/todo_web/services/tasks.py"
+async def update_task(
+    session: AsyncSession,
+    *,
+    user_id: int,
+    task_id: int,
+    title: str,
+    category: str = "",
+) -> Task:
+    title = clean_title(title)
+    category = clean_category(category)
+    row = await QUERIES["update_task"].execute(
+        session, task_id=task_id, user_id=user_id, title=title, category=category
+    )
     if row is None:
-        raise NotFound()
-    return str(edit_page(Todo.model_validate(row)))
+        raise NotFound("Task not found.")
+    await session.commit()
+    return _task(row)
 ```
 
-The component puts the title into a textarea, so a long task wraps while it is
-edited:
-
-```python title="src/todo_web/components/todos.py"
-textarea(
-    class_="form-control",
-    id="title",
-    name="title",
-    rows="4",
-    maxlength="200",
-    aria_required="true",
-)[draft if draft is not None else todo.title]
-```
-
-The category select sits below it and is preserved the same way.
-
-The update route validates the new title. A bad value re-renders the edit page
-with `422` and the draft; a missing row is `404`.
-
-## The behavior
-
-```python title="tests/test_router.py"
-def test_filters_return_matching_subsets(client) -> None:
-    client.post("/todos", data={"title": "alpha-task"})
-    client.post("/todos", data={"title": "beta-task"})
-    client.post("/todos/1/toggle")
-
-    active = client.get("/?filter=active").text
-    assert "beta-task" in active
-    assert "alpha-task" not in active
-
-    done = client.get("/?filter=done").text
-    assert "alpha-task" in done
-    assert "beta-task" not in done
-
-    assert client.get("/?filter=lol").status_code == 400
-```
-
-The test drives the browser's URL shape. It does not call the query model
-directly. The URL is part of the app's public surface, so it deserves a test.
-
-## If something went wrong
-
-**`400` on a valid filter**: the query model and the component use different
-spellings. Keep one enum.
-
-**The edit form is empty**: the `value` attribute is missing or the draft is
-`None` when it should be the stored title.
-
-**A missing row is `200`**: the route did not check the `None` result before
-rendering.
+The title and category are cleaned before the query. The database never sees a
+blank title or an unknown category.
 
 ## Save this step
 
 ```console
-$ git add src/todo_web/domain.py src/todo_web/forms.py src/todo_web/web.py src/todo_web/components tests/test_router.py
-$ git commit -m "Filter and edit todos"
+$ git add .
+$ git commit -m "Filter and edit tasks"
 ```
 
-Next, we test the app from outside the process, with a real socket.
+Next, test the app from the outside, through a real server.
 
-Next: [from the outside](/learn-py-web/part-4/from-the-outside/).
+## The counts query
+
+The three filter tabs show counts. The page could run three `COUNT` queries, or
+it could read the list and count in Python. The app uses one aggregate row
+because the database already has the rows and the query is cheaper.
+
+The counts and the list share the owner condition. A change to the owner rule
+must update both queries, and the ownership test catches a missed one.
+
+## Check yourself
+
+Create two tasks, tick one done, and request each filter. The counts and the
+rows must agree. Then add a third task and check the counts again without
+reloading the whole page by hand.
+
+Next: [From the outside](/learn-py-web/part-4/from-the-outside/).

@@ -1,104 +1,95 @@
 # Operations
 
-This is a runbook for a small single-process deployment. The app is a teaching
-project, but the commands are real.
+This is a runbook for the small single-host deployment in Part 8. The app is a
+teaching project, but the commands are real.
 
 ## Environment
 
 | Variable | Meaning |
 |---|---|
-| `DATABASE_PATH` | path to the SQLite file |
-| `PORT` | waitress port |
-| `SECRET_KEY` | signing key; at least 32 characters in production |
+| `DATABASE_PATH` | path to the SQLite file, `/data/todos.db` in the container |
+| `PORT` | Uvicorn port, 8000 inside the container |
+| `SECRET_KEY` | signing key; at least 32 random bytes in production |
 | `BASE_URL` | public URL used in reset links |
-| `SECURE_COOKIES` | `true` when TLS terminates in front; required in production |
+| `SECURE_COOKIES` | `true` when TLS terminates in front |
 | `TRUST_PROXY` | `true` only behind a proxy that overwrites `X-Forwarded-For` |
-| `APP_ENV` | `development` or `production` |
+| `APP_ENV` | `development`, `test`, or `production` |
+| `LOG_FORMAT` | `text` or `json` |
+| `DOMAIN` | the public hostname for Caddy |
 
-Set secrets in the service environment or a root-owned environment file. Do not
-commit `.env`.
+Keep secrets in `/srv/todo-web/.env`, owned by the deploy user, mode `600`. Do
+not commit it.
 
 ## Start
 
 ```console
-$ cd reference/todo-web-auth
-$ uv sync --locked
-$ APP_ENV=production SECRET_KEY=... BASE_URL=https://example.com \
-    SECURE_COOKIES=true TRUST_PROXY=true DATABASE_PATH=/var/lib/todo/todos.db \
-    uv run python -m todo_web
+$ cd /srv/todo-web
+$ ./deploy.sh ghcr.io/OWNER/todo-web:v1.0.0
 ```
 
-Waitress listens on `127.0.0.1:3000` with four threads. Put a reverse proxy in
-front for TLS. The app serves its own CSS from `/static`.
+The script backs up the database, runs `alembic upgrade head` in a one-off
+container, starts the Compose stack, and checks `/health`.
 
 ## Stop
 
-Send `SIGTERM` or press `Ctrl+C`. Waitress stops accepting connections and
-finishes in-flight requests. The database engine is closed when the process
-exits.
+```console
+$ podman-compose -f compose.yaml down
+```
+
+Uvicorn receives `SIGTERM`, stops accepting connections, and finishes in-flight
+requests.
 
 ## Health
 
 ```console
-$ curl -fsS http://127.0.0.1:3000/health
+$ curl -fsS https://todo.example.com/health
 ok
 ```
 
-A container or proxy can poll this route. It does not touch the database.
+Caddy is the only public process. The app container has no host port.
+
+## Email
+
+The app ships a console mailer. In development it logs the reset link. In
+production it logs only that a reset was requested and does not send email.
+Configure a real provider before relying on password reset in production.
 
 ## Logs
 
 - Development: readable text on stderr.
-- Production: one line per event, no request bodies, no passwords, no tokens.
-- Errors include a request id; the 500 page shows the same id.
-- Rotate logs with journald or logrotate. The app does not rotate files.
+- Production: one JSON line per request with a request id.
+- No request bodies, passwords, session tokens, CSRF tokens, or API tokens.
+- Errors include the request id shown on the 500 page.
+- Caddy logs are JSON on stdout. Use `podman logs` or the host's journal.
+
+## Migrations
+
+```console
+$ ./backup.sh backups
+$ podman run --rm --env-file .env --volume todo-web_todo-data:/data \
+    ghcr.io/OWNER/todo-web:v1.1.0 alembic upgrade head
+$ TODO_IMAGE=ghcr.io/OWNER/todo-web:v1.1.0 podman-compose -f compose.yaml up -d
+$ curl -fsS https://todo.example.com/health
+```
+
+Back up first. Migrate in a separate container. Start the new image. If health
+fails, deploy the previous tag and restore the backup.
 
 ## Backups
 
-Use SQLite's backup command, not a plain copy while the app is writing:
-
 ```console
-$ sqlite3 /var/lib/todo/todos.db \
-    ".backup '/var/backups/todo-$(date +%F).db'"
+$ TODO_IMAGE=ghcr.io/OWNER/todo-web:v1.0.0 ./backup.sh /srv/backups
 ```
 
-Keep more than one day, store backups off the host, and test a restore.
+Use SQLite's backup API, not a plain file copy while the app is writing. Keep
+more than one day and copy the files off the host.
 
 ## Restore
 
-Stop the app, move the current file aside, copy the backup into place, and start
-the app. Check `/health`, then log in and read a task.
-
-## Upgrade
-
 ```console
-$ uv sync --locked
-$ uv run pytest --cov --cov-fail-under=90
-$ uv audit
+$ ./restore.sh /srv/backups/todos-2026-01-01T000000Z.db
+$ curl -fsS https://todo.example.com/health
 ```
 
-Restart the service. The schema uses `CREATE TABLE IF NOT EXISTS`; a production
-schema change should use a migration tool.
-
-## Database size and WAL
-
-The `-wal` and `-shm` files belong to SQLite. Do not delete them while the app
-is running. A checkpoint happens as part of normal operation; the backup
-command includes the current state.
-
-## Multiple workers
-
-SQLite allows one writer. The app is designed for one process with threads. If
-you need several processes, move to Postgres and move the rate limiter to a
-shared store. Do not run several writers against one SQLite file and hope.
-
-## Common failures
-
-| Symptom | Check |
-|---|---|
-| `Address already in use` | another process holds the port |
-| `unable to open database file` | directory permissions and `DATABASE_PATH` |
-| `database is locked` | long transaction or too many writers |
-| secure cookie missing | `SECURE_COOKIES` with an HTTP URL |
-| HSTS on localhost | `BASE_URL`/`SECURE_COOKIES` says HTTPS; use HTTP locally |
-| reset link points to localhost | `BASE_URL` is not the public URL |
+The restore stops the app, replaces the database, and starts it again. Rehearse
+this before you need it.

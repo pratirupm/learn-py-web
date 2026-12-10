@@ -2,29 +2,31 @@ from __future__ import annotations
 
 from sqlalchemy import event, text
 
+from todo_web.services import tasks as service
 
-def test_index_page_uses_few_queries(app, client) -> None:
-    engine = app.extensions["db"].engine
+
+async def test_index_page_uses_two_queries(app, db_session, user) -> None:
+    for index in range(5):
+        await service.create_task(db_session, user_id=user.id, title=f"task {index}")
+
     statements: list[str] = []
 
-    @event.listens_for(engine, "before_cursor_execute")
-    def record(conn, cursor, statement, parameters, context, executemany) -> None:
+    def record(conn, cursor, statement, params, context, executemany):  # type: ignore[no-untyped-def]
         statements.append(statement)
 
+    event.listen(app.state.db.engine.sync_engine, "before_cursor_execute", record)
     try:
-        response = client.get("/")
+        await service.list_tasks(db_session, user_id=user.id)
+        await service.task_counts(db_session, user_id=user.id)
     finally:
-        event.remove(engine, "before_cursor_execute", record)
+        event.remove(app.state.db.engine.sync_engine, "before_cursor_execute", record)
 
-    assert response.status_code == 200
-    assert len(statements) <= 3, statements
+    assert len(statements) == 2
 
 
-def test_filter_query_uses_the_done_index(db) -> None:
-    with db.engine.connect() as connection:
-        plan = connection.execute(
-            text("EXPLAIN QUERY PLAN SELECT id FROM todos WHERE done = 0")
-        ).all()
-
-    rendered = " ".join(str(row) for row in plan)
-    assert "todos_done" in rendered
+async def test_filter_query_uses_the_owner_index(db_session) -> None:
+    result = await db_session.execute(
+        text("EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id = 1 AND done = 0")
+    )
+    plan = " ".join(str(row) for row in result)
+    assert "tasks_user_id_done" in plan

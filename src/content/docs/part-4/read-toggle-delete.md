@@ -1,140 +1,105 @@
 ---
 title: Read, toggle, delete
-description: Add the three mutations that finish the todo loop.
+description: Complete the todo loop with one service function per behavior.
 ---
 
-A list that can only add tasks is not a todo list. This page adds the rest of the
-loop: toggle a task done, delete it, and show the change after a redirect. Each
-route uses one named SQL statement and the row id from the URL.
+The list page can create tasks. It still needs to read one task, toggle it, edit
+it, and delete it. Each behavior gets one service function.
 
 ## New words
 
 | Word | Meaning |
-|---|---|
-| route parameter | a named part of the path, such as `<int:todo_id>` |
-| affected rows | the count of rows an `UPDATE` or `DELETE` changed |
-| idempotent | repeating an action gives the same end state |
-| POST-only | a route that refuses a `GET` |
+| --- | --- |
+| toggle | flip a boolean between true and false |
+| 404 | the task does not exist or belongs to someone else |
+| affected rows | the number of rows an UPDATE or DELETE changed |
 
-## The queries
+## Toggle
 
-`src/todo_web/sql/queries/todos.sql` has one statement for each change:
-
-<!-- verify: src/todo_web/sql/queries/todos.sql -->
-```sql title="src/todo_web/sql/queries/todos.sql"
--- :name toggle_todo :affected
-UPDATE todos
+<!-- verify: src/todo_web/queries/tasks.sql -->
+```sql title="src/todo_web/queries/tasks.sql"
+-- :name toggle_task :one
+UPDATE tasks
 SET done = 1 - done
-WHERE id = :todo_id;
+WHERE id = :task_id AND user_id = :user_id
+RETURNING id, user_id, title, category, done, created_at;
 ```
 
-`1 - done` flips `0` to `1` and `1` to `0`. The `:affected` marker returns the
-number of changed rows. A missing id changes zero rows, which becomes a `404`.
+`1 - done` flips `0` to `1` and `1` to `0`. `RETURNING` gives the updated row
+back in the same statement.
 
-<!-- verify: src/todo_web/sql/queries/todos.sql -->
-```sql title="src/todo_web/sql/queries/todos.sql"
--- :name delete_todo :affected
-DELETE FROM todos
-WHERE id = :todo_id;
-```
-
-## The routes
-
-```python title="src/todo_web/web.py"
-@bp.post("/todos/<int:todo_id>/toggle")
-def toggle(todo_id: int) -> ResponseReturnValue:
-    affected = get_db().queries.toggle_todo(todo_id=todo_id)
-    if affected == 0:
-        raise NotFound()
-    return redirect(url_for("web.index"), code=303)
-```
-
-Flask converts the path segment to an integer and passes it as `todo_id`. The
-route is `POST` only; a `GET` gets `405` before the view runs.
-
-```python title="src/todo_web/web.py"
-@bp.get("/todos/<int:todo_id>/delete")
-def confirm_delete(todo_id: int) -> str:
-    row = get_db().queries.get_todo(todo_id=todo_id)
+<!-- verify: src/todo_web/services/tasks.py -->
+```python title="src/todo_web/services/tasks.py"
+async def toggle_task(session: AsyncSession, *, user_id: int, task_id: int) -> Task:
+    row = await QUERIES["toggle_task"].execute(
+        session, task_id=task_id, user_id=user_id
+    )
     if row is None:
-        raise NotFound()
-    return str(delete_page(Todo.model_validate(row)))
-
-
-@bp.post("/todos/<int:todo_id>/delete")
-def delete(todo_id: int) -> ResponseReturnValue:
-    affected = get_db().queries.delete_todo(todo_id=todo_id)
-    if affected == 0:
-        raise NotFound()
-    return redirect(url_for("web.index"), code=303)
+        raise NotFound("Task not found.")
+    await session.commit()
+    return _task(row)
 ```
 
-The list’s trash action is a link to the confirmation page. The `GET` only
-renders the form; the `POST` is the only request that deletes. The `POST` ends
-with a redirect, so a refresh does not repeat the change.
+The owner is in the `WHERE` clause. A task that belongs to someone else returns
+`None`, and the service raises `NotFound`.
 
-## The behavior
+## Delete
 
-Create a task, toggle it, toggle it back, and delete it:
+<!-- verify: src/todo_web/services/tasks.py -->
+```python title="src/todo_web/services/tasks.py"
+async def delete_task(session: AsyncSession, *, user_id: int, task_id: int) -> None:
+    affected = await QUERIES["delete_task"].execute(
+        session, task_id=task_id, user_id=user_id
+    )
+    if not affected:
+        raise NotFound("Task not found.")
+    await session.commit()
+```
 
-```python title="tests/test_router.py"
-def test_toggle_flips_done_state(client) -> None:
-    client.post("/todos", data={"title": "toggle me"})
+`affected` is the number of rows removed. Zero means the task was missing or not
+yours. Both cases return 404.
 
-    response = client.post("/todos/1/toggle")
+## The test
+
+<!-- verify: tests/test_web_tasks.py -->
+```python title="tests/test_web_tasks.py"
+async def test_toggle_edit_delete(auth_client, db_session, user) -> None:
+    task = await service.create_task(db_session, user_id=user.id, title="old")
+    page = await auth_client.get("/tasks")
+    token = csrf_from(page.text)
+    response = await auth_client.post(
+        f"/tasks/{task.id}/toggle", data={"csrf_token": token}
+    )
     assert response.status_code == 303
-    assert "<del>toggle me</del>" in client.get("/").text
-
-    response = client.post("/todos/1/toggle")
-    assert response.status_code == 303
-    assert "<del>toggle me</del>" not in client.get("/").text
+    updated = await service.get_task(db_session, user_id=user.id, task_id=task.id)
+    assert updated.done is True
 ```
 
-The component wraps a done title in `<del>`. The test checks the rendered text,
-not the database directly, because the page is what a person sees.
-
-```python title="tests/test_router.py"
-def test_delete_confirmation_does_not_delete(client) -> None:
-    client.post("/todos", data={"title": "delete me"})
-
-    page = client.get("/todos/1/delete")
-    assert page.status_code == 200
-    assert "delete me" in page.text
-    assert 'action="/todos/1/delete"' in page.text
-    assert "delete me" in client.get("/").text
-
-    assert client.post("/todos/1/delete").status_code == 303
-    assert "delete me" not in client.get("/").text
-    assert client.get("/todos/999/delete").status_code == 404
-    assert client.post("/todos/999/delete").status_code == 404
-```
-
-## Why `POST` only?
-
-A `GET` request can be made by a link, a page refresh, or a browser prefetch. A
-change should require a form submission, which is a `POST`. The confirmation
-page is safe to prefetch; the destructive action is not. That is the first step
-toward CSRF protection in Part 7. The method is part of the contract, not a
-detail.
-
-## If something went wrong
-
-**`404` for a task that exists**: the id in the URL is wrong, or the task was
-deleted in another tab.
-
-**`405` on the toggle link**: the link is a `GET`; use a form with
-`method="post"`.
-
-**The page does not change after the redirect**: the browser followed a cached
-response. Send the `303` and let the next `GET` read fresh data.
+The test checks the database after the redirect. The redirect is not the proof.
 
 ## Save this step
 
 ```console
-$ git add src/todo_web/sql/queries/todos.sql src/todo_web/web.py src/todo_web/components tests/test_router.py
-$ git commit -m "Toggle and delete todos"
+$ git add .
+$ git commit -m "Complete the todo loop"
 ```
 
-Next, filters and editing make the list useful for more than one task.
+Next, filters and editing give the list its shape.
 
-Next: [filters and editing](/learn-py-web/part-4/filters-and-editing/).
+## A 404 is a feature
+
+Returning 404 for another user's task is deliberate. A 403 would confirm that
+the task exists. The app gives the same response for a missing id and an id that
+belongs to someone else.
+
+The service test covers both users. The route only translates the domain error.
+
+## Check yourself
+
+Log in as two users. Create a task for the first, copy its id, and try to edit it
+as the second. The response is 404, not 403. Then try a made-up id as the first
+user. The response is also 404. The two cases must look the same.
+
+The same rule applies to edit and delete: the owner is in the query, and a missing row is a 404. The route never loads a task and then checks the owner in Python. That would create a race between the read and the write.
+
+Next: [Filters and editing](/learn-py-web/part-4/filters-and-editing/).

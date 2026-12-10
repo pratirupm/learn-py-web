@@ -1,161 +1,126 @@
 ---
 title: Forms and redirects
-description: Validate form data with Pydantic, re-render with 422, and redirect with 303.
+description: Accept a form, validate it, and redirect after a successful write.
 ---
 
-A form submission is a request with a body. The browser sends the fields, the
-server validates them, and one of two things happens. A valid submission changes
-the data and redirects. An invalid submission re-renders the form with the error
-and the text the person typed.
-
-That pattern is called post/redirect/get. It keeps the browser's refresh button
-from repeating the change.
+A browser form is a POST request. The server validates it, calls a service, and
+redirects so a refresh does not submit the form twice.
 
 ## New words
 
 | Word | Meaning |
-|---|---|
-| form data | the fields from a submitted form |
-| validation | checking that a value follows the rules |
-| `422` | the request was understood, but a value is wrong |
-| `303` | the change worked; read another URL |
-| redirect | a response that tells the browser where to go next |
-| draft | the text kept in the form after an error |
+| --- | --- |
+| POST | the HTTP method for creating or changing data |
+| 303 See Other | a redirect that tells the browser to follow with GET |
+| validation error | input the app refuses, with a message for the field |
+| CSRF token | a value that proves the form came from this site |
 
-## The form model
+## The route
 
-`src/todo_web/forms.py` defines the shape of the create form:
-
-<!-- no-verify: docstring omitted -->
-```python title="src/todo_web/forms.py"
-from typing import Literal
-
-
-class TodoForm(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    title: str
-    category: Literal["", "work", "personal", "errand", "learn"] = ""
-
-    @field_validator("title")
-    @classmethod
-    def title_must_be_clean(cls, value: str) -> str:
-        return clean_title(value)
+<!-- verify: src/todo_web/web/routes.py -->
+```python title="src/todo_web/web/routes.py"
+@router.post("/tasks", response_class=HTMLResponse)
+async def create_task(
+    request: Request,
+    user: Annotated[User, Depends(require_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    title: Annotated[str, Form()] = "",
+    category: Annotated[str, Form()] = "",
+    csrf_token: Annotated[str, Form()] = "",
+) -> Response:
+    if not _csrf_ok(request, csrf_token):
+        return _bad_csrf(request)
+    try:
+        await task_service.create_task(session, user_id=user.id, title=title, category=category)
+    except InvalidInput as exc:
+        current = TaskFilter.all
+        tasks = await task_service.list_tasks(session, user_id=user.id)
+        counts = await task_service.task_counts(session, user_id=user.id)
+        return _html(
+            task_pages.tasks_page(
+                tasks,
+                current,
+                counts,
+                user,
+                request.state.csrf_token,
+                error=exc.errors.get("title") or exc.errors.get("category"),
+                draft=title,
+                category=category,
+            ),
+            422,
+        )
+    return RedirectResponse("/tasks", status_code=303)
 ```
 
-`extra="ignore"` lets the form carry the submit button's name or other hidden
-fields. The validator calls the same `clean_title` function from Part 2, so the
-rule has one home. The category is optional; the `Literal` keeps the server from
-accepting a value the select never offers.
+The route does four things: check CSRF, call the service, re-render on a
+validation error, and redirect on success. It does not write SQL.
 
-## The behavior
+## Why 303
 
-A valid `POST /todos` creates a row and returns `303` to `/`. An invalid one
-returns `422` with the error text and the draft.
+A successful POST returns `303 See Other` with `Location: /tasks`. The browser
+follows with a GET. Refreshing the result page repeats the GET, not the POST.
+That is the Post/Redirect/Get pattern.
 
-Write the tests:
+## The test
 
-```python title="tests/test_router.py"
-def test_create_redirects_then_lists_task(client) -> None:
-    response = client.post("/todos", data={"title": "learn python"})
-
+<!-- verify: tests/test_web_tasks.py -->
+```python title="tests/test_web_tasks.py"
+async def test_create_task(auth_client, db_session, user) -> None:
+    page = await auth_client.get("/tasks")
+    token = csrf_from(page.text)
+    response = await auth_client.post(
+        "/tasks",
+        data={"title": "  Buy milk  ", "category": "errand", "csrf_token": token},
+    )
     assert response.status_code == 303
-    assert response.headers["Location"] == "/"
-    assert "learn python" in client.get("/").text
+    assert response.headers["location"] == "/tasks"
+    tasks = await service.list_tasks(db_session, user_id=user.id)
+    assert [task.title for task in tasks] == ["Buy milk"]
+```
 
+The database assertion is the important one. A redirect alone does not prove
+the task was stored.
 
-def test_invalid_titles_are_rejected_with_422(client) -> None:
-    response = client.post("/todos", data={"title": "   "})
+## The failure path
 
+<!-- verify: tests/test_web_tasks.py -->
+```python title="tests/test_web_tasks.py"
+async def test_create_task_shows_validation_error(auth_client, db_session, user) -> None:
+    page = await auth_client.get("/tasks")
+    token = csrf_from(page.text)
+    response = await auth_client.post(
+        "/tasks", data={"title": "   ", "csrf_token": token}
+    )
     assert response.status_code == 422
     assert "Task cannot be empty." in response.text
 ```
 
-The first test follows the redirect with a second request. The second checks the
-status and the message.
-
-## The route
-
-```python title="src/todo_web/web.py"
-@bp.post("/todos")
-def create() -> ResponseReturnValue:
-    try:
-        form = TodoForm.model_validate(request.form.to_dict())
-    except ValidationError as exc:
-        query, _ = _filter()
-        current_filter = query.filter if query else TodoFilter.all
-        current_done = query.done if query else None
-        return (
-            str(
-                index_page(
-                    _todos(current_done),
-                    current_filter,
-                    _counts(),
-                    error=first_error(exc),
-                    draft=request.form.get("title", ""),
-                    category=request.form.get("category", ""),
-                )
-            ),
-            422,
-        )
-
-    get_db().queries.create_todo(
-        title=form.title,
-        category=form.category,
-        created_at=int(time.time()),
-    )
-    return redirect(url_for("web.index"), code=303)
-```
-
-`model_validate` turns the form dictionary into a `TodoForm`. A `ValidationError`
-is caught at the boundary; the handler does not see it. `first_error` picks the
-title message. The current filter is read again, so an invalid create on the
-Active view re-renders the Active view. `url_for` builds the URL from the route
-name, so a path change does not break the redirect.
-
-## Keeping the draft
-
-The invalid branch passes `draft=request.form.get("title", "")`. The component
-puts it back into the input's `value` attribute. The person does not lose their
-text when the rule rejects it.
-
-## A query model
-
-The filter comes from the query string, not a form. `TodoQuery` validates it:
-
-<!-- no-verify: docstring omitted -->
-```python title="src/todo_web/forms.py"
-class TodoQuery(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    filter: TodoFilter = TodoFilter.all
-```
-
-An unknown filter raises a validation error, and the route returns `400`. The
-same pattern handles any query string value that must be one of a small set.
-
-## If something went wrong
-
-**The form body is not parsed**: the form used JSON or another content type.
-Send a normal HTML form with `application/x-www-form-urlencoded`; a JSON body
-reaches validation with missing fields and returns `422`.
-
-**`400` instead of `422`**: the request never reached validation. Check the
-route and the filter.
-
-**The page loses the draft**: the invalid branch is not passing
-`request.form.get("title", "")`.
-
-**A refresh repeats the create**: the success path returned `200` instead of
-`303`. Use a redirect after every successful change.
+A validation error returns `422` and the same page with the message. The browser
+keeps the draft, so the person can fix it.
 
 ## Save this step
 
 ```console
-$ git add src/todo_web/forms.py src/todo_web/web.py src/todo_web/components tests/test_router.py
-$ git commit -m "Create todos from a form"
+$ git add .
+$ git commit -m "Create tasks from a form"
 ```
 
-Next, expected failures become clean responses instead of tracebacks.
+Next, expected failures become clean HTML errors.
 
-Next: [errors become responses](/learn-py-web/part-3/errors-become-responses/).
+## Validation belongs in the service
+
+The route parses the form, but the service decides what a valid title is. That
+means the API gets the same rule without copying the route code. A blank title
+is rejected in one place.
+
+The route turns the service error into a form message or a JSON error. The
+service does not know which one happened.
+
+## Check yourself
+
+Submit the same form twice with the same CSRF token. The first request creates a
+task and redirects. The second request is a new POST; it creates a second task
+unless the browser followed the redirect with GET. That is why the status is 303,
+not 200.
+
+Next: [Errors become responses](/learn-py-web/part-3/errors-become-responses/).

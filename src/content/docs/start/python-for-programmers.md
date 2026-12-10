@@ -124,7 +124,7 @@ it twice.
 
 ## Decorators and context managers
 
-A decorator wraps a function. Flask uses them to connect a URL to a view.
+A decorator wraps a function. FastAPI uses them to connect a URL to a view.
 
 ```python
 @bp.get("/health")
@@ -139,7 +139,7 @@ with open("todos.txt", encoding="utf-8") as handle:
     text = handle.read()
 ```
 
-PugSQL’s `transaction()` is a context manager too: it commits on success and
+SQLAlchemy’s `begin()` is a context manager too: it commits on success and
 rolls back on an exception.
 
 ## Modules and packages

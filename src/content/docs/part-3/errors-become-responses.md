@@ -1,182 +1,165 @@
 ---
 title: Errors become responses
-description: Give expected failures a type, a status, and a quiet page.
+description: Map domain errors to HTML, add request ids, and keep 500s useful.
 ---
 
-A missing task is not a crash. A wrong method is not a bug in the server. These
-are expected outcomes, and the app should answer them with a status and a short
-page. Flask gives us error handlers for exactly this.
+An expected failure is not a crash. A missing task is a 404. Bad input is a 422.
+An unexpected exception is a 500 with a request id.
 
 ## New words
 
 | Word | Meaning |
-|---|---|
-| exception | an object that interrupts normal flow |
-| error handler | a function that turns an exception into a response |
-| `404` | the requested row or page does not exist |
-| `405` | the path exists, but not for this method |
-| `500` | the server failed unexpectedly |
+| --- | --- |
+| exception handler | code that turns an exception into a response |
+| request id | a short value that ties a response to its log line |
+| 404 | the resource does not exist |
+| 500 | the server failed unexpectedly |
 
-## An error type
+## The error page
 
-`src/todo_web/errors.py` defines one exception for expected failures:
-
-```python title="src/todo_web/errors.py"
-class AppError(Exception):
-    status_code = 500
-    message = "Something went wrong."
-
-    def __init__(
-        self, status_code: int | None = None, message: str | None = None
-    ) -> None:
-        if status_code is not None:
-            self.status_code = status_code
-        if message is not None:
-            self.message = message
-        super().__init__(self.message)
-
-
-class NotFound(AppError):
-    status_code = 404
-    message = "not found"
+<!-- no-verify: simplified error page -->
+```python title="src/todo_web/web/components/layout.py"
+def error_page(
+    status: int, message: str, request_id: str | None = None, *, token: str = ""
+) -> Element:
+    content: list[Element] = [
+        h1(class_="h3 fw-semibold mb-3")[f"Error {status}"],
+        div(
+            class_="alert alert-danger" if status >= 500 else "alert alert-secondary",
+            role="alert",
+        )[message],
+    ]
+    if request_id:
+        content.append(
+            div(class_="d-flex flex-wrap align-items-center gap-2 mt-3")[
+                p(class_="small text-body-secondary mb-0")[
+                    "Request ",
+                    code(id="request-id")[request_id],
+                ],
+            ]
+        )
+    return page(f"Error {status}", content, token=token, shell="narrow")
 ```
 
-The status and the public message live on the class. A caller raises
-`NotFound()` and the handler knows what to do.
+The request id is visible on the page. The same id is in the log line. A person
+can report it, and you can find the request.
 
-## The response helper
+## The handler
 
-```python title="src/todo_web/errors.py"
-def _response(status: int, message: str) -> tuple[Response, int]:
-    request_id = getattr(g, "request_id", None)
-    return (
-        Response(
-            str(error_page(status, message, request_id=request_id)),
-            status=status,
-            mimetype="text/html",
-        ),
-        status,
-    )
+<!-- verify: src/todo_web/__init__.py -->
+```python title="src/todo_web/__init__.py"
+@app.exception_handler(DomainError)
+    async def domain_error(request: Request, exc: DomainError) -> Response:
+        status_code = 400
+        code = "error"
+        for kind, value in STATUS_FOR.items():
+            if isinstance(exc, kind):
+                status_code = value
+                code = CODE_FOR[kind]
+                break
+        message = str(exc) or "Request failed."
+        if _wants_json(request):
+            body: dict[str, object] = {"error": {"code": code, "message": message}}
+            if isinstance(exc, InvalidInput):
+                body["error"] = {"code": code, "message": message, "fields": exc.errors}
+            return JSONResponse(body, status_code=status_code)
+        return HTMLResponse(
+            str(error_page(status_code, message, _request_id(request), token=_csrf(request))),
+            status_code=status_code,
+        )
 ```
 
-The module imports `g`, `Response`, and `error_page`; the helper adds the
-request id to the page, not to the status line.
+The same domain error becomes HTML for `/tasks` and JSON for `/api/v1/tasks`.
+The handler decides from the path. The service stays unaware.
 
-## The handlers
+## Request ids
 
-```python title="src/todo_web/errors.py"
-from flask import Flask
+<!-- verify: src/todo_web/log.py -->
+```python title="src/todo_web/log.py"
+class RequestContextMiddleware(BaseHTTPMiddleware):
+    def __init__(self, app: ASGIApp) -> None:
+        super().__init__(app)
 
-
-def register(app: Flask) -> None:
-    @app.errorhandler(AppError)
-    def handle_app_error(error: AppError) -> tuple[Response, int]:
-        return _response(error.status_code, error.message)
-
-    @app.errorhandler(404)
-    def handle_not_found(_error: Exception) -> tuple[Response, int]:
-        return _response(404, "not found")
-
-    @app.errorhandler(405)
-    def handle_method_not_allowed(error: Exception) -> tuple[Response, int]:
-        response, status = _response(405, "method not allowed")
-        valid_methods = getattr(error, "valid_methods", None)
-        if valid_methods:
-            response.headers["Allow"] = ", ".join(valid_methods)
-        return response, status
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        incoming = request.headers.get("x-request-id", "")
+        request_id = incoming if incoming.isalnum() and len(incoming) <= 64 else uuid.uuid4().hex
+        request.state.request_id = request_id
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception(
+                "unhandled error",
+                extra={
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": _log_path(request.url.path),
+                },
+            )
+            raise
+        duration = round((time.perf_counter() - started) * 1000, 1)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": _log_path(request.url.path),
+                "status": response.status_code,
+                "duration_ms": duration,
+            },
+        )
+        return response
 ```
 
-Add `from . import errors` and `errors.register(app)` to `create_app`. The app
-handler catches `NotFound` and any other `AppError`. The `404` handler catches
-unknown routes. The `405` handler keeps the `Allow` header, which tells a client
-which methods the path accepts.
+The middleware accepts a safe incoming id or generates one. It adds the header
+to the response and logs one structured line. Reset paths are redacted before
+they reach the log.
 
-## The behavior
+## The test
 
-An unknown route returns `404`. `GET /todos` returns `405`, because the path only
-accepts `POST`. A missing row returns `404`.
-
-```python title="tests/test_router.py"
-def test_unknown_routes_and_wrong_methods(client) -> None:
-    response = client.get("/does-not-exist")
-    assert response.status_code == 404
-    assert "not found" in response.text
-
-    response = client.get("/todos")
-    assert response.status_code == 405
-    assert response.headers["Allow"]
-    assert client.post("/").status_code == 405
+<!-- verify: tests/test_web_tasks.py -->
+```python title="tests/test_web_tasks.py"
+async def test_missing_task_pages(auth_client, user) -> None:
+    for path in ["/tasks/9999/edit", "/tasks/9999/delete"]:
+        response = await auth_client.get(path)
+        assert response.status_code == 404
+        assert "does not exist" in response.text
 ```
 
-The body is a small HTML page, not Flask's default debug page. The page has the
-same layout as the rest of the app.
-
-## Missing rows
-
-The toggle route checks the affected count:
-
-```python title="src/todo_web/web.py"
-affected = get_db().queries.toggle_todo(todo_id=todo_id)
-if affected == 0:
-    raise NotFound()
+```console
+$ uv run pytest tests/test_web_tasks.py -q
+..........                                                               [100%]
 ```
-
-PugSQL's `:affected` returns the number of changed rows. Zero means the id did
-not exist. The route raises the same `404` for a missing row and a row that
-belongs to someone else; later, that sameness is a security property.
-
-## The unexpected case
-
-An exception that is not an `AppError` should not show a stack trace to a
-visitor. Register a `500` handler that logs the exception and returns a generic
-page. In development, Flask's debug page is useful; in production, it is a leak.
-
-```python title="src/todo_web/errors.py"
-@app.errorhandler(500)
-def handle_server_error(_error: Exception) -> tuple[Response, int]:
-    log.exception("unhandled server error")
-    return _response(500, "Something went wrong.")
-```
-
-A database that cannot get its lock is a temporary failure, not a bug. Map the
-SQLite busy error to `503` and keep every other database error a `500`:
-
-```python title="src/todo_web/errors.py"
-from sqlalchemy.exc import OperationalError
-
-
-@app.errorhandler(OperationalError)
-def handle_database_busy(error: OperationalError) -> tuple[Response, int]:
-    if "locked" not in str(error).lower():
-        log.error("database error")
-        return _response(500, "Something went wrong.")
-    log.warning("database busy")
-    response, status = _response(503, "The database is busy. Try again.")
-    response.headers["Retry-After"] = "1"
-    return response, status
-```
-
-The log has the traceback. The visitor gets one sentence. Later, a request id
-helps support connect a report to the log line.
-
-## If something went wrong
-
-**The custom page does not appear**: the handler is registered on a different
-app object, or the exception is a `HTTPException` handled by Flask first.
-
-**`405` loses the `Allow` header**: the custom handler replaced the response
-without copying `valid_methods`.
-
-**A missing row is a `500`**: the route assumed the row existed. Use the
-affected count or a `None` check and raise `NotFound`.
 
 ## Save this step
 
 ```console
-$ git add src/todo_web/errors.py src/todo_web/web.py tests/test_router.py
-$ git commit -m "Turn errors into responses"
+$ git add .
+$ git commit -m "Map domain errors to HTML responses"
 ```
 
-Next, the app gets the rest of the todo loop: read, toggle, and delete.
+Next, the rest of the todo loop: toggle, edit, and delete.
 
-Next: [read, toggle, delete](/learn-py-web/part-4/read-toggle-delete/).
+## The 500 path
+
+An unexpected exception is logged with the request id and returned as a 500
+page. The page does not show a traceback, a path, or a secret. The log has the
+traceback and the same id.
+
+The handler is a safety net, not a control flow tool. If a failure is expected,
+raise a domain error and map it. If it is not expected, let the 500 path catch
+it.
+
+## Check yourself
+
+Request a page that raises an unexpected error in a test. The response is 500,
+the page has no traceback, and the log has the request id. Then request an
+unknown task. The response is 404 and the page explains the next step.
+
+The difference is the contract: expected failures get a useful page; unexpected
+failures get a safe page and a log.
+
+Next: [Read, toggle, delete](/learn-py-web/part-4/read-toggle-delete/).

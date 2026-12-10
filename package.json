@@ -13,10 +13,10 @@
     "links": "bun scripts/check-links.ts",
     "verify": "bun scripts/verify.ts",
     "concepts": "bun scripts/concepts.ts",
-    "checkpoints": "uv run --project reference/todo-web python scripts/checkpoints.py",
-    "app:check": "cd reference/todo-web && uv sync --locked && uv format --check && uv run ruff check && uv check && uv run pytest --cov --cov-fail-under=90 && uv audit",
-    "app:auth-check": "cd reference/todo-web-auth && uv sync --locked && uv format --check && uv run ruff check && uv check && uv run pytest --cov --cov-fail-under=90 && uv audit",
-    "check": "astro check && bun run lint && bun run verify && bun run concepts && bun run stats --strict"
+    "app:check": "cd reference/todo-web && uv sync --locked && uv run ruff format --check && uv run ruff check && uv run ty check && uv run pytest --cov --cov-fail-under=90 && uv audit",
+    "check": "astro check && bun run lint && bun run verify && bun run concepts && bun run stats --strict",
+    "app:image": "cd reference/todo-web && podman build --format docker -f deploy/Containerfile -t localhost/todo-web:test .",
+    "app:compose": "cd reference/todo-web/deploy && podman-compose -f compose.yaml up -d"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",

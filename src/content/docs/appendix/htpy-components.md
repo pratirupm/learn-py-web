@@ -30,7 +30,7 @@ attribute. Children go inside `[]`; a list renders each child in order.
 from htpy import a, form, input, label
 
 a(href="/login")["Log in"]
-form(action="/todos", method="post")[
+form(action="/tasks", method="post")[
     label(for_="title")["Task"],
     input(type="text", id="title", name="title", required=True),
 ]
@@ -87,7 +87,7 @@ link(rel="stylesheet", href="/static/bootstrap.min.css")
 link(rel="stylesheet", href="/static/app.css")
 ```
 
-Flask serves the files from `src/todo_web/static/`. The app uses Bootstrap 5.3
+The app serves the files from `src/todo_web/static/`. It uses Bootstrap 5.3
 plus one local theme stylesheet; both are served from the package, not a CDN.
 
 ## Testing
@@ -96,7 +96,7 @@ Render the component and assert on the string:
 
 ```python
 def test_empty_state() -> None:
-    page = index_page([], TodoFilter.all, (0, 0, 0))
+    page = tasks_page([], TaskFilter.all, (0, 0, 0), user, "")
     assert "Nothing here yet." in str(page)
     assert "<!doctype html>" in str(page)
 ```

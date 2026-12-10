@@ -1,10 +1,13 @@
-# Python-generated files
+.venv/
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
 
-# Virtual environments
-.venv
+.env
+backups/

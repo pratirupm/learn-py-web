@@ -1,111 +1,60 @@
-# Python and web style
+# Code style
 
-The book teaches readable Python and a small, explicit web stack. These are
-house conventions, not language rules.
+The reference app is one FastAPI project. Keep the layers visible.
 
-## File order
+## Python
 
-1. Module docstring
-2. `from __future__ import annotations`
-3. Imports: standard library, third party, local
-4. Constants
-5. Models and types
-6. Pure functions
-7. Classes
-8. Routes and entry points
+- Python 3.14, `from __future__ import annotations` in modules that need it.
+- Use type hints on public functions and service boundaries.
+- Prefer small functions with one job.
+- Use `async def` for request handlers, database work, and services that await.
+- Use `run_in_threadpool` or `to_thread` for blocking CPU work such as Argon2.
+- Keep services free of FastAPI imports. No `Request`, `Response`, or
+  `HTTPException` in `services/`.
+- Raise domain errors from services. Map them to HTML or JSON at the edge.
+- Use Pydantic models at boundaries. A database row becomes a model before it
+  reaches a route.
 
-Keep functions small, roughly 25 lines or fewer. Keep nesting to three levels.
-Return early instead of nesting an `else`.
+## Layout
 
-## Imports
+- `web/routes.py` and `web/components/` are the MPA.
+- `api/routes.py` and `api/schemas.py` are the JSON API.
+- `services/` is the shared business logic.
+- `queries/*.sql` is the SQL. No SQL in routes or components.
+- `migrations/` is the only schema source. Do not use `create_all`.
+- `security.py` holds CSRF, headers, rate limits, and token hashing.
+- `db.py` owns the async engine and sessions.
 
-- Group standard library, third party, then local, with a blank line between.
-- Import the names you use; avoid `from module import *`.
-- Use absolute imports from `todo_web` in application code.
-- Let `uv run ruff check --fix` sort the block.
+## Database
 
-## Types
+- Every task query includes `user_id`.
+- Use bound parameters, never string formatting.
+- Use `RETURNING` when the caller needs the changed row.
+- Commit in the service after a successful write.
+- Tests copy a migrated template database, not a shared file.
 
-- Annotate public functions and route handlers.
-- Use modern built-ins: `list[str]`, `dict[str, int]`, `str | None`.
-- Use a `Protocol` for the PugSQL query surface and cast the module once.
-- Do not use `Any` when a real type is available. `Any` is acceptable at a
-  third-party boundary, not inside the app.
+## Web
 
-## Pydantic
+- Every state-changing form is a POST with a CSRF token.
+- A successful POST returns 303 and a redirect.
+- A validation failure returns 422 and the form with a message.
+- Use htpy components; never build HTML with string concatenation.
+- The app works with JavaScript disabled.
 
-- Models that cross a boundary are Pydantic models: forms, rows, settings.
-- Read models use `ConfigDict(frozen=True, extra="ignore")`.
-- Forms use `ConfigDict(extra="ignore")`.
-- Use `SecretStr` for passwords and secrets; call `get_secret_value()` only at
-  the hashing or verification call.
-- Use `Field(repr=False)` for password hashes and token hashes.
-- Validators call a pure function from `domain.py`; they do not contain the
-  rule twice.
-- CSRF is checked before Pydantic. A missing token is `403`, not `422`.
-- `form_errors()` turns `ValidationError` into field messages; strip Pydantic's
-  `"Value error, "` prefix.
-- Never log a model that contains a secret.
+## API
 
-## htpy
-
-- Every page function returns `Element`.
-- Pass text as a string; htpy escapes it. Do not pass `Markup` for user data.
-- Use `class_` and `for_` for Python keywords; other underscores become hyphens.
-- Keep components small and pure. A component receives data; it does not query
-  the database.
-- A form is a plain HTML form with `method="post"`. Primary actions do not
-  depend on JavaScript; enhancement scripts are separate and optional.
-- Every POST form includes `csrf_input(token)`.
-
-## Flask
-
-- Use an app factory: `create_app(settings=None, ...)`.
-- Attach services to `app.extensions`; read them through typed helpers.
-- Routes return `ResponseReturnValue`; errors raise `AppError`.
-- Every mutation is `POST`, then `303 See Other`, then `GET`.
-- Validation failures re-render with `422` and keep the draft.
-- Missing rows and foreign rows both return `404`.
-- Use `url_for` in redirects and links.
-
-## SQL
-
-- SQL lives in `sql/queries/*.sql`; schema lives in `sql/schema.sql`.
-- Bind every value. Never format user input into SQL.
-- Name queries clearly; use `:one`, `:many`, `:insert`, `:affected`, `:scalar`.
-- A write that changes several rows uses `with queries.transaction():`.
-- Keep transactions short. SQLite allows one writer at a time.
-- Every todo query includes `user_id` in the authenticated app.
-
-## Security
-
-- Argon2id for passwords; no fast hash.
-- Session and reset tokens come from `secrets`; store only a SHA-256 hash.
-- Cookies: `HttpOnly`, `SameSite=Lax`, `Secure` in production, `Path=/`.
-- CSRF: signed double-submit, bound to the session hash, checked first.
-- Security headers on every response; HSTS only for HTTPS.
-- Never log passwords, tokens, email addresses, or form bodies.
-- Generic messages for login, signup, and reset.
+- Prefix with `/api/v1`.
+- Bearer tokens use `Authorization: Bearer ...`.
+- Read endpoints require `todos:read`; writes require `todos:write`.
+- Use 201 for create, 204 for delete, 401 for authentication, 403 for scope,
+  404 for missing or foreign rows, 422 for validation.
+- Keep the error envelope `{"error": {"code", "message"}}` stable.
+- Response models are separate from domain models.
 
 ## Tests
 
-- One behavior per test; the name is a sentence.
-- Unit tests for rules and models; router tests for Flask; end-to-end tests for
-  sockets, restarts, and concurrency.
-- Use a temporary database and a fresh app per test.
-- Use the fake clock for expiry and rate limits; do not sleep.
-- Use fast Argon2 parameters in tests.
-- Run `uv run pytest --cov --cov-fail-under=90` before a commit.
-
-## Checks
-
-```console
-$ uv format --check
-$ uv run ruff check
-$ uv check
-$ uv run pytest --cov --cov-fail-under=90
-$ uv audit
-```
-
-Then read the changed file once as a person who has never seen Python. If a
-line needs a second pass, simplify it.
+- Service tests cover the rule once.
+- Web and API tests cover their adapters.
+- Cross-interface tests prove both adapters use the same service.
+- Migration tests prove old data survives.
+- No sleeps for rate limits or expiry; use a fake clock or a short TTL.

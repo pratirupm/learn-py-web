@@ -22,7 +22,6 @@ import { join, relative } from 'node:path';
 const root = process.cwd();
 const docsDir = join(root, 'src/content/docs');
 const referenceDir = join(root, 'reference/todo-web');
-const authReferenceDir = join(root, 'reference/todo-web-auth');
 
 type Finding = { file: string; line: number; message: string };
 
@@ -49,11 +48,11 @@ function normalize(text: string): string {
 }
 
 async function referenceText(path: string): Promise<string | null> {
-	const [root, file] = path.startsWith('auth:')
-		? [authReferenceDir, path.slice('auth:'.length)]
+	const [base, file] = path.startsWith('repo:')
+		? [root, path.slice('repo:'.length)]
 		: [referenceDir, path];
 	try {
-		return normalize(await readFile(join(root, file), 'utf8'));
+		return normalize(await readFile(join(base, file), 'utf8'));
 	} catch {
 		return null;
 	}
@@ -76,7 +75,7 @@ function signature(text: string): string {
 			else if (char === quote) quote = null;
 			continue;
 		}
-		if (char === '"') {
+		if (char === '"' || char === "'") {
 			quote = char;
 			out += char;
 			continue;
@@ -146,7 +145,7 @@ for (const file of await walk(docsDir)) {
 			findings.push({
 				file: label,
 				line: lineNo,
-				message: `block does not match ${path.startsWith('auth:') ? 'reference/todo-web-auth/' : 'reference/todo-web/'}${path.replace(/^auth:/, '')}`,
+				message: `block does not match ${path.startsWith('repo:') ? '' : 'reference/todo-web/'}${path.replace(/^repo:/, '')}`,
 			});
 		}
 	}

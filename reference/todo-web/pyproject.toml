@@ -1,55 +1,53 @@
 [project]
 name = "todo-web"
 version = "0.1.0"
-description = "A server-rendered todo app in Python, built one test at a time."
+description = "A tested FastAPI todo app with an MPA and a JSON API"
 readme = "README.md"
-authors = [
-    { name = "Pratirup", email = "45709214+pratirupm@users.noreply.github.com" }
-]
 requires-python = ">=3.14"
 dependencies = [
-    "flask>=3.1.3",
-    "htpy>=26.5.1",
-    "pugsql==0.3.7",
-    "pydantic>=2.14.4",
-    "pydantic-settings>=2.16.4",
-    "sqlalchemy==2.0.59",
-    "waitress>=3.0.2",
+    "aiosqlite>=0.21.0",
+    "alembic>=1.16.0",
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.3.0",
+    "fastapi>=0.116.0",
+    "htpy>=26.5.0",
+    "itsdangerous>=2.2.0",
+    "pydantic-settings>=2.10.0",
+    "python-multipart>=0.0.20",
+    "sqlalchemy[asyncio]>=2.0.40",
+    "uvicorn[standard]>=0.35.0",
 ]
-
-[project.scripts]
-todo-web = "todo_web.__main__:main"
-
-[build-system]
-requires = ["uv_build>=0.13.13,<0.14.0"]
-build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
-    "pytest>=9.2.0",
-    "pytest-cov>=7.1.0",
-    "ruff>=0.17.6",
-    "ty>=1.3.0",
+    "httpx>=0.28.0",
+    "pytest>=9.0.0",
+    "pytest-asyncio>=1.2.0",
+    "pytest-cov>=7.0.0",
+    "ruff>=0.13.0",
+    "ty>=0.0.1",
 ]
 
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
 [tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-addopts = "-q"
+filterwarnings = ["error"]
 
 [tool.coverage.run]
-source = ["todo_web"]
 branch = true
+source = ["todo_web"]
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 90
 
 [tool.ruff]
-target-version = "py314"
-line-length = 88
+line-length = 100
+target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
-
-[tool.ty]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

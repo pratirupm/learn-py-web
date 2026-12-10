@@ -1,45 +1,39 @@
 ---
 title: HTML from Python
-description: Build pages with htpy components, escape text, and serve a local Bootstrap theme.
+description: Build the page shell with htpy, serve static files, and render tasks.
 ---
 
-We could write HTML in strings. Strings do not know which values are trusted,
-and one missed escape becomes a cross-site scripting bug. htpy builds HTML from
-Python values instead. Text children are escaped by default, attributes are
-escaped, and the result is a real HTML document.
-
-There are no template files. A page is a function that returns an `Element`.
-Composition is a function call. That is the whole idea.
+The browser still receives HTML. We build that HTML with Python functions,
+which means the same types and tests cover the page.
 
 ## New words
 
 | Word | Meaning |
-|---|---|
-| component | a function that returns part of a page |
-| element | one HTML tag with attributes and children |
-| escaping | turning `<` into `&lt;` so text cannot become markup |
-| doctype | the `<!doctype html>` line that tells the browser this is HTML5 |
-| static file | a file served as-is, such as CSS |
+| --- | --- |
+| component | a Python function that returns an HTML element |
+| element | an htpy object such as `div(...)` or `h1[...]` |
+| attribute | a name-value pair on an element, such as `class="card"` |
+| escaping | turning `<` into `&lt;` so text cannot become code |
 
-## Add the dependency
+## The page shell
 
-```console
-$ uv add htpy
-```
-
-## The layout
-
-`src/todo_web/components/layout.py` wraps every page:
-
-```python title="src/todo_web/components/layout.py"
-def page(title: str, content: Node, *, shell: str = "wide") -> Element:
+<!-- no-verify: simplified page shell -->
+```python title="src/todo_web/web/components/layout.py"
+def page(
+    title: str,
+    content: Node,
+    *,
+    user: User | None = None,
+    token: str = "",
+    shell: str = "auth",
+) -> Element:
     return html(lang="en", data_bs_theme="light")[
         head[
             meta(charset="utf-8"),
             meta(name="viewport", content="width=device-width, initial-scale=1"),
             meta(name="color-scheme", content="light dark"),
+            ...
             title_tag[f"{title} · Todo"],
-            link(rel="icon", href="/static/favicon.svg", type="image/svg+xml"),
             link(rel="stylesheet", href="/static/bootstrap.min.css"),
             link(rel="stylesheet", href="/static/app.css"),
             script(src="/static/theme-boot.js"),
@@ -47,12 +41,10 @@ def page(title: str, content: Node, *, shell: str = "wide") -> Element:
         body[
             sprite(),
             div(class_=SHELLS[shell])[
-                a(class_="visually-hidden-focusable", href="#main")[
-                    "Skip to content"
-                ],
+                _skip_link(),
                 header(class_="app-header")[
-                    a(href="/")["Todo"],
-                    nav(aria_label="Account")[theme_toggle()],
+                    a(class_="fs-5 fw-semibold", href="/")["Todo"],
+                    _account_nav(user, token),
                 ],
                 main("#main", tabindex="-1")[content],
             ],
@@ -61,71 +53,60 @@ def page(title: str, content: Node, *, shell: str = "wide") -> Element:
     ]
 ```
 
-htpy adds `<!doctype html>` automatically when the root is `html`. The skip
-link, header, and main are siblings; the main landmark gets `id="main"` so the
-skip link can focus it. Children go inside square brackets. `data_bs_theme`
-becomes `data-bs-theme`; the same rule turns `aria_label` into `aria-label`.
-The hidden sprite defines every icon path once; each task then uses a small
-`<use>` reference, so a long list does not repeat the paths.
+`data_bs_theme` becomes `data-bs-theme`. `for_` becomes `for`, because `for` is
+a Python keyword. The `main` element has an id so the skip link can focus it.
 
-The shell selects a wide list, a narrow form, or an auth column. The header
-carries the theme control. The two scripts are local files: one applies the
-saved theme before paint, the other adds the small interactions.
+## The task page
 
-## The index page
-
-`src/todo_web/components/todos.py` renders the list and the create form:
-
-```python title="src/todo_web/components/todos.py"
-def index_page(
-    todos: list[Todo],
-    current_filter: TodoFilter,
+<!-- no-verify: simplified page for this step -->
+```python title="src/todo_web/web/components/tasks.py"
+def tasks_page(
+    tasks: list[Task],
+    current_filter: TaskFilter,
     counts: tuple[int, int, int],
+    user: User,
+    token: str,
     error: str | None = None,
     draft: str = "",
     category: str = "",
 ) -> Element:
-    total, active_count, done_count = counts
+    total, active_count, _done_count = counts
 
     return page(
-        "Todos",
+        "Tasks",
         [
-            h1(class_="h3 fw-semibold mb-3")["Todos"],
+            h1(class_="h3 fw-semibold mb-3")["Tasks"],
             p(class_="small text-body-secondary mb-3")[f"{active_count} active"],
             filter_nav(current_filter, counts),
             div(class_="alert alert-danger", role="alert")[error] if error else None,
-            form(class_="mb-3", action="/todos", method="post")[
-                input(class_="form-control", type="text", id="title", name="title"),
-                select(class_="form-select", id="new-category", name="category")[
-                    option(value="", selected=not category)["No category"],
-                    option(value="work", selected=category == "work")["Work"],
-                    option(value="personal", selected=category == "personal")[
-                        "Personal"
-                    ],
-                    option(value="errand", selected=category == "errand")["Errand"],
-                    option(value="learn", selected=category == "learn")["Learn"],
-                ],
+            form(class_="mb-3", action="/tasks", method="post")[
+                csrf_input(token),
+                label(class_="visually-hidden", for_="title")["New task"],
+                input(
+                    class_="form-control flex-grow-1",
+                    type="text",
+                    id="title",
+                    name="title",
+                    value=draft,
+                    required=True,
+                    maxlength="200",
+                ),
                 button(class_="btn btn-primary", type="submit")["Add task"],
             ],
             ul(class_="list-unstyled", aria_label="Tasks")[
-                [_task_item(todo) for todo in todos]
-            ] if todos else _empty_state(),
+                [_task_item(task, token) for task in tasks]
+            ] if tasks else _empty_state(),
         ],
+        user=user,
+        token=token,
+        shell="wide",
     )
 ```
 
-The form is plain HTML. A `None` child renders nothing, so the error alert
-appears only when there is an error. `for_` becomes the `for` attribute because
-`for` is a Python keyword. `counts` comes from one aggregate SQL row, so the
-three tabs show totals without three extra queries.
-
-JavaScript is optional. The theme button, password reveal, and request-id copy
-are hidden when scripts do not run; the create form and filter links still
-submit normally.
+The function is boring on purpose. It receives data and returns elements. It
+does not query the database.
 
 ## Escaping
-
-If a title contains `<script>`, the component escapes it:
 
 ```python
 from htpy import p
@@ -133,76 +114,58 @@ from htpy import p
 print(p["<script>alert(1)</script>"])
 ```
 
-The output is `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. The browser shows the
-text instead of running it. The end-to-end test checks this exact behavior.
+The output is `<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>`. The browser shows
+the text instead of running it. The app never builds HTML with string
+concatenation.
 
-## Static CSS and scripts
+## Static files
 
-The app uses Bootstrap 5.3 plus one local theme file. Both are served from the
-package, not a CDN. Download Bootstrap:
+The app serves Bootstrap, the local theme, the fonts, and the two small scripts
+from `src/todo_web/static/`. The CSS is local so the production Content
+Security Policy can stay strict.
+
+## The test
+
+<!-- verify: tests/test_web_tasks.py -->
+```python title="tests/test_web_tasks.py"
+async def test_tasks_page_lists_tasks(auth_client, db_session, user) -> None:
+    await service.create_task(db_session, user_id=user.id, title="Buy milk")
+    response = await auth_client.get("/tasks")
+    assert response.status_code == 200
+    assert "Buy milk" in response.text
+    assert "1 active" in response.text
+```
 
 ```console
-$ mkdir -p src/todo_web/static/fonts
-$ curl -LsSf https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css \
-    -o src/todo_web/static/bootstrap.min.css
+$ uv run pytest tests/test_web_tasks.py -q
+..........                                                               [100%]
 ```
 
-The rest is project design, not lesson code: `app.css`, `app.js`,
-`theme-boot.js`, the favicon, and the Inter font. Copy the `static/` folder from
-`reference/todo-web` in the book repository. `app.css` holds the zinc palette,
-light and dark tokens, the 26rem auth column, and the 42rem app column. The two
-scripts are small and local.
-
-Flask serves every file at `/static/`. Keeping them local means the app needs no
-third-party origin at runtime, and the strict CSP in Part 7 can stay
-`script-src 'self'; style-src 'self'; font-src 'self'`.
-
-The theme boot script is in the head so it can set the saved theme before the
-first paint. It is an external file, not an inline script, because the CSP
-blocks inline script.
-
-## The behavior
-
-`GET /` returns `200` with the empty state, the form, and the stylesheet link.
-The router test asserts those pieces:
-
-```python title="tests/test_router.py"
-def test_index_shows_empty_state_and_form(client) -> None:
-    response = client.get("/")
-
-    assert response.status_code == 200
-    body = response.text
-    assert "Nothing here yet." in body
-    assert 'action="/todos"' in body
-    assert "/static/bootstrap.min.css" in body
-    assert "<!doctype html>" in body
-```
-
-Run the suite. The index route calls `index_page` with the rows from the store
-and one aggregate count row.
-
-## If something went wrong
-
-**`TypeError: ... is not a valid child element`**: a component received a list
-of mixed values or a value htpy does not know. Convert it to a string or an
-element.
-
-**The page shows `&lt;`**: the value is being escaped, which is correct. If you
-need trusted markup, pass `Markup`; do not use it for user data.
-
-**The CSS is missing**: the file is not under `src/todo_web/static/`, or the
-link path is wrong. Flask's static route uses the package folder.
-
-**The theme flashes light then dark**: the theme boot script is missing or
-deferred. It must load in the head before the body renders.
+The `auth_client` fixture logs the user in and keeps the session cookie. Part 5
+builds the login page; the harness lets the page be tested now.
 
 ## Save this step
 
 ```console
-$ git add pyproject.toml uv.lock src/todo_web/components src/todo_web/static tests/test_router.py
-$ git commit -m "Render the todo page"
+$ git add .
+$ git commit -m "Render the task page with htpy"
 ```
 
-Next, a form sends data and a redirect sends the browser to a new page.
+Next, forms turn a browser submission into a service call.
 
-Next: [forms and redirects](/learn-py-web/part-3/forms-and-redirects/).
+## Why components instead of templates
+
+A template language adds a second syntax to learn and a second place for errors.
+A component is a Python function. Your editor can jump to it, your type checker
+can see it, and a test can call it without a browser.
+
+The browser still gets plain HTML. View source on the page and you will see the
+same elements a template would produce.
+
+## Check yourself
+
+Print a component with a `<script>` in its text and inspect the output. The
+angle brackets are escaped. If they are not, the component is using a raw HTML
+escape hatch that needs a security review.
+
+Next: [Forms and redirects](/learn-py-web/part-3/forms-and-redirects/).

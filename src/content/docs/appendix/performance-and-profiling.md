@@ -11,68 +11,61 @@ budget, and profile before changing code.
 
 | Behavior | Local budget |
 |---|---|
-| `GET /health` p95 | 5 ms |
-| `GET /` with 1,000 tasks p95 | 100 ms |
-| `POST /todos` p95 | 50 ms |
-| Login p95 | 750 ms (Argon2) |
-| Startup | 1 s |
-| 20 concurrent writes | all `303`, under 2 s |
+| `GET /health` p95 | 10 ms |
+| `GET /tasks` with 1,000 tasks p95 | 500 ms |
+| `POST /tasks` p95 | 100 ms |
+| Login p95 | 1 s (Argon2) |
+| Index page queries | 2 |
+| Filter query | uses `tasks_user_id_done` |
 
 Record the machine and the command with the number. A budget without context is
 a rumor.
 
 ## Count queries
 
-SQLAlchemy emits an event before each statement:
+SQLAlchemy emits an event before each statement. The app's test listens on the
+sync engine behind the async engine:
 
 ```python
 from sqlalchemy import event
 
 statements: list[str] = []
 
-@event.listens_for(engine, "before_cursor_execute")
 def record(conn, cursor, statement, parameters, context, executemany) -> None:
     statements.append(statement)
+
+event.listen(app.state.db.engine.sync_engine, "before_cursor_execute", record)
 ```
 
-A list page should use one query for the rows and one for the count. A query per
-row is the N+1 problem. The test asserts three or fewer statements:
+The list page uses one query for the rows and one for the count row. A query per
+row is the N+1 problem.
 
 ```python title="tests/test_performance.py"
-from sqlalchemy import event
-
-
-def test_index_page_uses_few_queries(app, client) -> None:
-    engine = app.extensions["db"].engine
-    statements: list[str] = []
-
-    @event.listens_for(engine, "before_cursor_execute")
-    def record(conn, cursor, statement, parameters, context, executemany) -> None:
-        statements.append(statement)
-
-    try:
-        client.get("/")
-    finally:
-        event.remove(engine, "before_cursor_execute", record)
-
-    assert len(statements) <= 3, statements
+async def test_index_page_uses_two_queries(app, db_session, user) -> None:
+    ...
+    assert len(statements) == 2
 ```
 
 ## Read the query plan
 
 ```console
-$ sqlite3 todos.db "EXPLAIN QUERY PLAN SELECT id FROM todos WHERE done = 0"
+$ python - <<'PY'
+import sqlite3
+conn = sqlite3.connect("todos.db")
+print(conn.execute("EXPLAIN QUERY PLAN SELECT id FROM tasks WHERE user_id = 1 AND done = 0").fetchall())
+PY
 ```
 
-The output should mention `USING INDEX todos_done`. If it says `SCAN todos`, the
-index is missing or the condition does not match it. Add an index for the
-columns in the `WHERE` clause, not for every column.
+The output should mention `tasks_user_id_done`. If it says `SCAN tasks`, the index
+is missing or the condition does not match it. Add an index for the columns in
+the `WHERE` clause, not for every column.
 
 ## Load test
 
 ```console
-$ hey -n 1000 -c 20 http://127.0.0.1:3000/health
-$ hey -n 200 -c 20 http://127.0.0.1:3000/
+$ hey -n 1000 -c 20 http://127.0.0.1:8000/health
+$ hey -n 200 -c 20 http://127.0.0.1:8000/tasks
+$ hey -n 200 -c 20 -H "Authorization: Bearer ..." http://127.0.0.1:8000/api/v1/tasks
 ```
 
 For signed-in pages, use a small `httpx` script that keeps the session cookie
@@ -99,18 +92,6 @@ function often points at a loop that should move into SQL.
 
 - Argon2 is expensive on purpose. Keep it.
 - Pydantic validation at the boundary is cheap compared with a database round
-  trip. Keep it.
-- A single-page app does not need pagination yet. Add it when the list grows.
-- Do not add a cache before you have a query plan and a budget.
-
-## A result worth writing down
-
-```text
-Machine: 8-core laptop, local SQLite
-Command: hey -n 200 -c 20 http://127.0.0.1:3000/
-Result: p50 12 ms, p95 28 ms, p99 41 ms
-```
-
-The exact numbers will differ. The shape of the record is the point.
-
-Next: [logging and operations](/learn-py-web/appendix/logging-and-operations/).
+  trip.
+- Do not add pagination before the list needs it.
+- Do not remove CSRF, escaping, or authorization to save milliseconds.
